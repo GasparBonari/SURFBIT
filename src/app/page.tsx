@@ -9,6 +9,7 @@ import { Joystick } from "@/components/Joystick";
 import { ProductModal } from "@/components/ProductModal";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { StoreDirectory } from "@/components/StoreDirectory";
+import { SurfboardConfigurator } from "@/components/SurfboardConfigurator";
 import { WorldClient } from "./World";
 import styles from "./page.module.css";
 
@@ -38,6 +39,7 @@ export default async function Home() {
       </div>
       <DialogBox />
       <ProductModal />
+      <SurfboardConfigurator />
       <noscript>
         <div className={styles.fallback}>
           <div className={`sb-panel ${styles.notice}`}>

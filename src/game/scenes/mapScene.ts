@@ -175,7 +175,7 @@ export function createMapScene(
           this.interactions?.clearTarget();
           const ui = useUI.getState();
           ui.setWorldReady(false);
-          if (ui.dialog || ui.product) ui.closeAll();
+          if (ui.dialog || ui.product || ui.panel === "board-configurator") ui.closeAll();
           const fade = !prefersReducedMotion();
 
           const loadDestination = async () => {
@@ -212,6 +212,8 @@ export function createMapScene(
             travel({ map: action.target, spawn: action.spawn });
           } else if (action.kind === "product") {
             useUI.getState().openProduct(action.productId);
+          } else if (action.kind === "configure-board") {
+            useUI.getState().openPanel("board-configurator");
           } else if (action.kind === "talk") {
             npc?.turnToward(player.sprite);
             const conversation = npc && this.conversations?.dialogFor(npc);

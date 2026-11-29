@@ -85,7 +85,7 @@ A general lifestyle store featuring caps, sunglasses, backpacks, towels, water b
 
 A surfboard shaping workshop where visitors can explore board designs, materials and the shaping process.
 
-In future versions, customers could customize a surfboard by selecting its shape, dimensions, colors and artwork.
+Visitors can preview a custom surfboard at the Workshop chalkboard by choosing its shape, dimensions, deck color and artwork.
 
 ### SURFBIT Beach Club
 

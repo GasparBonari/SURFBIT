@@ -51,9 +51,10 @@ describe("shop interiors", () => {
     expect(reachable(x, y + 1)).toBe(true);
     expect(reachable(x + 1, y + 1)).toBe(true);
 
-    // Displays and read stations are used from the tile below their footprint.
+    // Displays and stations are used from the tile below their footprint.
     for (const object of def.objects) {
-      if (object.type !== "display" && !(object.type === "prop" && object.interact?.kind === "read")) continue;
+      if (object.type !== "display" && !(object.type === "prop" &&
+        (object.interact?.kind === "read" || object.interact?.kind === "configure-board"))) continue;
       const { x, y, w, h } = getFootprint(object);
       const left = x + Math.floor((w - 1) / 2);
       const right = x + Math.floor(w / 2);
@@ -74,7 +75,7 @@ describe("shop interiors", () => {
     }
   });
 
-  it("gives the workshop its five numbered stations and boards on materials and custom shapes", async () => {
+  it("keeps the Workshop's five numbered stations, materials board and configurator", async () => {
     const def = await MAPS.workshop();
     const titles = def.objects.flatMap((object) =>
       object.type === "prop" && object.interact?.kind === "read" && object.interact.text.length > 0
@@ -82,7 +83,9 @@ describe("shop interiors", () => {
         : [],
     );
     expect(titles.filter((title) => /^\d · /.test(title)).sort().map((title) => title[0])).toEqual(["1", "2", "3", "4", "5"]);
-    expect(titles).toEqual(expect.arrayContaining(["Foam and resin", "Custom boards"]));
+    expect(titles).toContain("Foam and resin");
+    const configurator = def.objects.find((object) => object.type === "prop" && object.interact?.kind === "configure-board");
+    expect(configurator).toMatchObject({ prop: "chalkboard", interact: { label: "a surfboard" } });
   });
 
   it("connects the club to the deck and keeps the four club boards readable", async () => {

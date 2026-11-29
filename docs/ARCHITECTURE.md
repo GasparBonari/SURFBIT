@@ -98,7 +98,7 @@ src/
 │   ├── textures.test.ts      ✅ shipped atlas coverage and sheet sizes for the configured maps
 │   ├── config.ts             ✅ Phaser game config
 │   ├── maps/                 ✅ MapDef types, builders, tests, reference town and lazy interiors
-│   │                         ✅ Boards, Wear, Gear, Goods, Workshop and Beach Club interiors + catalog and read-station reachability tests
+│   │                         ✅ Boards, Wear, Gear, Goods, Workshop and Beach Club interiors + catalog and station reachability tests
 │   ├── scenes/               ✅ BootScene, MapScene ground, objects and player camera
 │   ├── systems/              ✅ Player, collision and its unit tests, object placement, ambient animation, interaction
 │   │                         ✅ NPC movement, shared character sprites, and conversations.ts for ambient chatter
@@ -114,6 +114,9 @@ src/
     ├── ProductModal.tsx       ✅ in-world product details and modal controls (with CSS module)
     ├── ProductArt.tsx         ✅ photos and fallback illustrations (with CSS module)
     ├── ProductPurchase.tsx    ✅ variant selection, quantity, and add-to-cart (with CSS module)
+    ├── SurfboardConfigurator.tsx ✅ Workshop design dialog (with CSS module)
+    ├── SurfboardPreview.tsx  ✅ live pixel deck and rail preview
+    ├── surfboardDesign.ts    ✅ shape, dimension, color and artwork options
     ├── StoreHydrator.tsx      ✅ restores cart and settings after the first client render
     ├── CartDrawer.tsx         ✅ shared cart button, line editing, subtotal, and checkout link (with CSS module)
     ├── Hud.tsx                ✅ world location, cart count, directory, settings, mute, and fullscreen (with CSS module)
@@ -221,6 +224,7 @@ export type Interaction =
   | { kind: "enter"; target: MapKey; spawn: string }   // doors into buildings
   | { kind: "exit"; target: MapKey; spawn: string }    // interior exit mat
   | { kind: "product"; productId: string }             // product handle
+  | { kind: "configure-board"; label: string }         // board design station
   | { kind: "read"; title: string; text: string[] }    // signs, posters
   | { kind: "talk"; name: string; lines: string[] };   // NPCs
 
@@ -412,12 +416,17 @@ a probe 10 px ahead of the player's feet. It publishes the prompt to
 `useUI` and shows a marker at the target. Reduced motion keeps the marker
 stationary.
 
-E, Space, Enter and the touch button activate Inspect, Talk and Read. Activation
+E, Space, Enter and the touch button activate Inspect, Talk, Read and Design. Activation
 emits `WORLD_INTERACTION` on the Phaser scene with the selected map
 `Interaction` as its payload and the live NPC when present. `MapScene` handles
-the action and opens the product modal or dialog. Both overlays use the shared
+the action and opens the corresponding overlay. Overlays use the shared
 UI store and return focus to the canvas when closed. Open overlays pause world
 interactions. Button activation resumes 250 ms after an overlay closes.
+
+The Workshop chalkboard uses `{ kind: "configure-board", label: "a surfboard" }`.
+The React configurator holds the draft for the lifetime of the world page.
+The preview draws the deck and an enlarged rail profile from the selected
+dimensions and artwork. Custom designs are previews outside the catalog.
 
 Town NPC conversations live in the map's `conversations` list. When the player
 is nearby, Phaser shows one pixel speech bubble above the current speaker

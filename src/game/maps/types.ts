@@ -45,6 +45,7 @@ export type Interaction =
   | { kind: "enter"; target: MapKey; spawn: string }
   | { kind: "exit"; target: MapKey; spawn: string }
   | { kind: "product"; productId: string }
+  | { kind: "configure-board"; label: string }
   | { kind: "read"; title: string; text: string[] }
   | { kind: "talk"; name: string; lines: string[] };
 

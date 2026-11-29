@@ -59,6 +59,7 @@ const def: MapDef = {
       type: "npc", id: "shopkeeper", x: 16, y: 4, look: WORKSHOP_SHOPKEEPER_LOOK, behavior: "idle", name: "Rafa",
       lines: [
         "Welcome to the Workshop. Follow the numbers to see how a board gets made.",
+        "Try your own shape and colors at the custom boards chalkboard.",
         "Want to shape one yourself? The class board by the door has the next sessions.",
       ],
     },
@@ -95,10 +96,7 @@ const def: MapDef = {
     { type: "display", prop: "bagRack", x: 1, y: 11, productId: "board-sock", tint: { color: P.sky, accent: P.navy } },
     {
       type: "prop", prop: "chalkboard", x: 6, y: 11,
-      interact: {
-        kind: "read", title: "Custom boards",
-        text: ["A custom board starts with your usual waves. More width helps on soft waves, while a narrower outline feels at home in steeper surf."],
-      },
+      interact: { kind: "configure-board", label: "a surfboard" },
     },
     { type: "display", prop: "classBoard", x: 15, y: 11, productId: "shaping-class", tint: { color: P.deepBlue, accent: P.cream } },
     { type: "prop", prop: "crate", x: 17, y: 12 },

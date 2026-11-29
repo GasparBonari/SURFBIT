@@ -500,7 +500,11 @@ tag. Titles in the map are prefixed with the number (`1 · The blank`):
 | 4 | Glassing | Fiberglass cloth and resin seal the foam: two layers on the deck, one on the bottom for a standard layup. | `glassingRack` (new) at (12, 4) |
 | 5 | Sanding and fins | Sanding fairs the glass, then the fin boxes go in. The board cures for a week before its first surf. | (17, 9), beside the 3-tile sanding table |
 | — | Foam and resin | PU foam with polyester resin: the classic feel, flexible and lively. EPS foam with epoxy: lighter, floatier and tougher against dings. | `materialsBoard` (new) at (18, 6) |
-| — | Custom boards | A custom board starts with your usual waves. More width helps on soft waves, while a narrower outline feels at home in steeper surf. | `chalkboard` (town prop) at (6, 11) |
+
+The Custom boards chalkboard at (6, 11) opens the surfboard configurator.
+The design panel uses the Workshop's Deep Blue accent and a gridded preview
+with pixel renderings of the deck and rail. The draft stays available while
+the world page is open.
 
 **Other dressing:** navy `WORKSHOP` sign board with the crossed-tools icon
 (`workshopSign`, matching the storefront), a tool wall (planer, sander,
@@ -519,7 +523,7 @@ bench.
 **Shopkeeper:** Rafa the shaper (`idle`, behind the counter at (16, 4)): short ink hair,
 beard, grey tee (`bagSilver`), navy shorts, deep-blue backward
 cap and a wood-dark shop apron (the `apron` option on `Look`). Rafa points
-shoppers along the numbered stations and to the class board.
+shoppers along the numbered stations, to the configurator and to the class board.
 
 ---
 

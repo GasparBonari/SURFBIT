@@ -295,7 +295,17 @@ traditional shop", so record this as a decision.
     displays and signs remain reachable. Compare screenshots with the town,
     Boards and Wear references and the Goods and Beach Club briefs.
 
-Other ideas: Easter eggs · surf mini-game · surfboard configurator (Workshop)
+- [x] **7.4 Workshop surfboard configurator**
+  - Do: turn the Custom boards chalkboard into a design station. Choose a
+    shape, dimensions, deck color and artwork, with a live pixel preview and
+    a reset to the starting design. Keep the draft while the world page is open.
+  - Accept: keyboard and touch can open, edit, reset and close the configurator.
+    The preview shows changes to shape, dimensions, deck color and artwork.
+    Closing returns focus to the world, and the existing Workshop displays and
+    read stations remain reachable. Compare the workshop screenshot with the
+    scene brief and the Boards interior reference.
+
+Other ideas: Easter eggs · surf mini-game
 
 ---
 
@@ -358,3 +368,4 @@ Other ideas: Easter eggs · surf mini-game · surfboard configurator (Workshop)
 - 2026-11-27 — Step 7.3 follow-up. Seated Luz and Ivo at the western table on the Beach Club deck and gave them a conversation. Checked the chairs and speech bubbles in daylight and at night and verified dialogue by keyboard and touch.
 - 2026-11-27 — Step 7.2 follow-up. Added nighttime lighting to the six shopfronts, both cottages, and the Beach Club deck bulbs. Compared the day and night views with the town reference and verified the lighting cycle, fixed modes, and reduced motion in Chromium.
 - 2026-11-27 — Step 7.3 follow-up. Made overhead speech bubbles and text more compact by capping their screen scale at 2×. Checked the result against the owner's screenshot and verified desktop and touch dialogue in Chromium.
+- 2026-11-29 — Step 7.4 complete. Opened a live surfboard configurator from the Workshop chalkboard, with shape, dimensions, color, artwork and draft reset. Verified keyboard, touch and shop travel in Chromium and compared the room with the Workshop brief and Boards reference.
