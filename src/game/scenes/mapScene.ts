@@ -295,7 +295,9 @@ export function createMapScene(
         }
         this.interactions?.update(time, this.player.sprite, this.player.direction);
       }
-      this.conversations?.update(delta, this.player.sprite, this.transitioning || overlayOpen || reduced);
+      this.conversations?.update(
+        delta, this.player.sprite, this.transitioning || overlayOpen || reduced, this.interactions?.targetNpc,
+      );
       this.ambient?.update(delta, this.player.sprite);
       this.daylight?.update(this.worldElapsed, useSettings.getState().townLighting, reduced);
     }

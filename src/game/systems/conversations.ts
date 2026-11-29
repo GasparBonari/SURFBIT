@@ -16,6 +16,10 @@ const BUBBLE_WIDTH = 104;
 const BUBBLE_HEIGHT = 32;
 const MAX_BUBBLE_ZOOM = 3;
 const BUBBLE_KEY = "npc-chatter";
+/** Hats and hair start a pixel below the top of the character frame. */
+const HEAD_GAP = 1;
+/** Room for the interaction marker when the speaker is the player's target. */
+const MARKER_CLEARANCE = 11;
 
 interface Conversation {
   speakers: Npc[];
@@ -74,7 +78,7 @@ export class Conversations {
     return this.dialogs.get(npc);
   }
 
-  update(delta: number, player: Point, paused: boolean) {
+  update(delta: number, player: Point, paused: boolean, target?: Npc) {
     const group = paused ? undefined : this.groups.find(({ speakers }) => speakers.some(({ sprite }) =>
       (sprite.x - player.x) ** 2 + (sprite.y - player.y) ** 2 <= RANGE ** 2,
     ));
@@ -108,7 +112,8 @@ export class Conversations {
       this.drawBubble(turn.text, tailOffset);
       this.displayed = { turn, tailOffset };
     }
-    this.bubble.setScale(scale).setPosition(center, Math.round(turn.npc.headY - 10)).setVisible(true);
+    const lift = turn.npc === target ? MARKER_CLEARANCE : -HEAD_GAP;
+    this.bubble.setScale(scale).setPosition(center, Math.round(turn.npc.headY - lift)).setVisible(true);
   }
 
   destroy() {

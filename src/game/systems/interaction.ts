@@ -130,6 +130,11 @@ export class Interactions {
     }
   }
 
+  /** The NPC the marker is on, if any. */
+  get targetNpc(): Npc | undefined {
+    return this.current?.npc;
+  }
+
   clearTarget() {
     this.current = undefined;
     this.marker.setVisible(false);
