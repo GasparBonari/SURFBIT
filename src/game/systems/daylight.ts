@@ -39,32 +39,50 @@ export function daylightAt(elapsedMs: number, mode: TownLighting, reducedMotion:
 
 const LIGHTING_DEPTH = 100_001;
 const LAMP_GLOW = "town-lamp-glow";
+const BULB_GLOW = "town-bulb-glow";
 
-function addLampGlowTexture(textures: Phaser.Textures.TextureManager) {
-  if (textures.exists(LAMP_GLOW)) return;
-  const [canvas, ctx] = makeCanvas(53, 39);
-  for (const [rx, ry, alpha] of [[26, 19, 0.06], [20, 15, 0.08], [13, 10, 0.13], [7, 5, 0.22]]) {
+export type WorldLight = { x: number; y: number } & (
+  | { kind: "lamp" | "bulb" }
+  | { kind: "facade"; texture: string }
+);
+
+function addGlowTexture(
+  textures: Phaser.Textures.TextureManager,
+  key: string,
+  rings: readonly [rx: number, ry: number, alpha: number][],
+  [coreX, coreY, coreAlpha]: [rx: number, ry: number, alpha: number],
+) {
+  if (textures.exists(key)) return;
+  const [x, y] = rings[0];
+  const [canvas, ctx] = makeCanvas(2 * x + 1, 2 * y + 1);
+  for (const [rx, ry, alpha] of rings) {
     ctx.globalAlpha = alpha;
-    ellipse(ctx, 26, 19, rx, ry, P.glowWarm);
+    ellipse(ctx, x, y, rx, ry, P.glowWarm);
   }
-  ctx.globalAlpha = 0.85;
-  ellipse(ctx, 26, 19, 2, 1, P.glow);
-  textures.addCanvas(LAMP_GLOW, canvas);
+  ctx.globalAlpha = coreAlpha;
+  ellipse(ctx, x, y, coreX, coreY, P.glow);
+  textures.addCanvas(key, canvas);
 }
 
 export class Daylight {
   private readonly sunset;
   private readonly night;
-  private readonly lamps;
+  private readonly fixtures;
   private last?: ReturnType<typeof daylightAt>;
 
-  constructor(scene: Phaser.Scene, lights: readonly { x: number; y: number }[]) {
+  constructor(scene: Phaser.Scene, lights: readonly WorldLight[]) {
     this.sunset = scene.add.rectangle(0, 0, 1, 1, parseInt(P.terracottaDark.slice(1), 16))
       .setScrollFactor(0).setDepth(LIGHTING_DEPTH);
     this.night = scene.add.rectangle(0, 0, 1, 1, parseInt(P.roofIndigoDeep.slice(1), 16))
       .setScrollFactor(0).setDepth(LIGHTING_DEPTH + 1);
-    addLampGlowTexture(scene.textures);
-    this.lamps = lights.map(({ x, y }) => scene.add.image(x, y, LAMP_GLOW).setDepth(LIGHTING_DEPTH + 2));
+    addGlowTexture(scene.textures, LAMP_GLOW, [[26, 19, 0.06], [20, 15, 0.08], [13, 10, 0.13], [7, 5, 0.22]], [2, 1, 0.85]);
+    addGlowTexture(scene.textures, BULB_GLOW, [[11, 9, 0.08], [7, 6, 0.14], [4, 3, 0.20]], [1, 1, 0.9]);
+    this.fixtures = lights.map((light) => {
+      const texture = light.kind === "facade" ? light.texture : light.kind === "lamp" ? LAMP_GLOW : BULB_GLOW;
+      const sprite = scene.add.image(light.x, light.y, texture).setDepth(LIGHTING_DEPTH + 2);
+      if (light.kind === "facade") sprite.setOrigin(0, 0);
+      return sprite;
+    });
   }
 
   resize(width: number, height: number) {
@@ -79,6 +97,6 @@ export class Daylight {
     this.last = light;
     this.sunset.setAlpha(light.warmth).setVisible(light.warmth > 0);
     this.night.setAlpha(light.shade).setVisible(light.shade > 0);
-    for (const lamp of this.lamps) lamp.setAlpha(light.glow).setVisible(light.glow > 0);
+    for (const fixture of this.fixtures) fixture.setAlpha(light.glow).setVisible(light.glow > 0);
   }
 }

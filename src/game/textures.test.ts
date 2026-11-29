@@ -5,7 +5,7 @@ import { PROPS, type PropSpec } from "./art/props";
 import { TILE, TILE_NAMES } from "./art/tiles";
 import { MAPS } from "./maps";
 import type { MapKey } from "./maps/types";
-import { buildingTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "./textures";
+import { buildingLightTextureKey, buildingTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "./textures";
 
 function pngSize(name: string) {
   const png = readFileSync(new URL(`../../public/assets/world/${name}.png`, import.meta.url));
@@ -35,7 +35,7 @@ it("ships all art required by each map at the point of entry", async () => {
     expect(town[key], key).toBeDefined();
   }
 
-  for (const { key: map, objects } of await Promise.all(Object.values(MAPS).map((load) => load()))) {
+  for (const { key: map, kind, objects } of await Promise.all(Object.values(MAPS).map((load) => load()))) {
     const atlas = map === "town" ? town : readAtlas(map);
     const frames = map === "town" ? town : { ...town, ...atlas };
     const used = new Set<string>();
@@ -43,7 +43,13 @@ it("ships all art required by each map at the point of entry", async () => {
       if (object.type === "building") {
         const key = buildingTextureKey(map, object.id);
         used.add(key);
-        expect(frames[key], key).toMatchObject({ frame: { w: object.w * TILE, h: object.h * TILE } });
+        const dimensions = { frame: { w: object.w * TILE, h: object.h * TILE } };
+        expect(frames[key], key).toMatchObject(dimensions);
+        if (kind === "outdoor") {
+          const light = buildingLightTextureKey(map, object.id);
+          used.add(light);
+          expect(frames[light], light).toMatchObject(dimensions);
+        }
       } else if (object.type === "npc") {
         const key = npcTextureKey(map, object.id);
         used.add(key);

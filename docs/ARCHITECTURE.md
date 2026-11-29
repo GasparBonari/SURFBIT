@@ -101,7 +101,7 @@ src/
 │   │                         ✅ Boards, Wear, Gear, Goods, Workshop and Beach Club interiors + catalog and read-station reachability tests
 │   ├── scenes/               ✅ BootScene, MapScene ground, objects and player camera
 │   ├── systems/              ✅ Player, collision and its unit tests, object placement, ambient animation, interaction
-│   │                         ✅ NPC movement and shared character sprites
+│   │                         ✅ NPC movement, shared character sprites, and conversations.ts for ambient chatter
 │   │                         ✅ daylight.ts and tests for the town lighting cycle
 │   ├── audio.ts              ✅ Web Audio ambience, shop music and UI cues
 │   └── WorldClient.tsx       ✅ React component that mounts Phaser
@@ -201,8 +201,11 @@ export interface MapDef {
   ambience: "beach" | "shop";
   ground: string[];                   // ASCII rows, all the same length
   objects: MapObject[];
+  conversations?: ConversationTurn[][]; // each exchange is a list of turns
   spawns: Record<string, Spawn>;      // "default", "from-boards", "door", …
 }
+
+export interface ConversationTurn { speaker: string; text: string } // speaker is an NPC ID
 
 export interface Spawn { x: number; y: number; facing: Dir }
 
@@ -231,7 +234,8 @@ export type MapObject =
   | { type: "display"; prop: (typeof DISPLAY_PROPS)[number];
       x: number; y: number; productId: string; tint: Tint }
   | { type: "npc"; id: string; x: number; y: number; look: Look;
-      behavior: "idle" | "wander"; name: string; lines: string[] };
+      behavior: "idle" | "wander"; facing?: Dir; seat?: { x: number; y: number };
+      name: string; lines?: string[] };
 ```
 
 The registry includes the town with the deferred game code. Each shop
@@ -253,9 +257,11 @@ export const MAPS: Record<MapKey, () => Promise<MapDef>> = {
 ```
 
 `validateMap` checks the rectangular ground grid, tile characters, object
-footprints, doors, NPC homes and spawns. `buildGround` and `buildBlocked` expect valid map
-data. Autotiling uses adjacent tiles within the map and picks terrain variants
-deterministically by cell coordinates.
+footprints, doors, NPC homes, conversation speakers and spawns. Each exchange
+needs at least two speakers from that map, and each NPC can join one exchange.
+`buildGround` and `buildBlocked` expect valid map data. Autotiling uses adjacent
+tiles within the map and picks terrain variants deterministically by cell
+coordinates.
 
 Town streets (`:`) and plaza (`#`) use cobblestone variants. Raised planters
 (`P`) and retaining walls (`S`) are solid. Stairs (`s`) and the deck (`d`)
@@ -309,7 +315,10 @@ or their exact color values.
 | `building` | Rectangle covering the footprint | Building ID | `style`, `label`, `door` (absolute tile coordinates), optional `upcomingStoreName` and `interact` |
 | `prop` | Point at the bottom-left footprint tile | Prop key | Optional `tint` and `interact` |
 | `display` | Point at the bottom-left footprint tile | Display prop key | `productId` (catalog handle), `tint` |
-| `npc` | Point at the home tile | NPC ID | `look`, `behavior`, `name` (dialog name), `lines` |
+| `npc` | Point at the home tile | NPC ID | `look`, `behavior`, `name` (dialog name), optional `facing`, `seat`, and solo `lines` |
+
+For shared dialogue, add a string map property `conversations` containing
+JSON, for example `[[{"speaker":"tali","text":"Boards first?"},{"speaker":"rui","text":"See you there."}]]`.
 
 For example, set the `data` property on a `spawn` point named `door` to
 `{"facing":"up"}`. Include the spawn keys used by the map's entry points.
@@ -375,15 +384,24 @@ looks and prop tints, then run `npm run check`.
   Both recalculate zoom when the viewport resizes.
 - NPCs start at their home tile centers. Wanderers take short walks within
   three tiles of home and pause between legs. Reduced motion or an open
-  overlay pauses wandering. NPCs turn toward the player when spoken to.
+  overlay pauses wandering. NPCs turn toward the player when spoken to, and
+  idle NPCs with a configured facing return to it once the dialog closes.
+  A wanderer with a configured facing looks one tile ahead of home when it
+  pauses. Use this to put shoppers around a display or guests around a table.
+- A seated NPC uses `behavior: "idle"`, a fixed `facing`, and a `seat` offset
+  in pixels from the center of a furniture tile. Offsets are integers between
+  −8 and 8 on each axis. The art exporter draws bent legs and lowers the
+  torso in the same frame. The furniture footprint still blocks movement.
 
 ## Outdoor lighting
 
 MapScene tracks eight minutes of active world time per cycle, starting at
 daylight when the world mounts and advancing across scene restarts. Only
 outdoor maps render the lighting system. The system layers two palette tints
-over the camera and adds a cached pixel glow at each prop's `lightSource`
-sprite coordinate. The interaction marker renders above the lighting layers.
+over the camera, then draws each building's atlas lighting layer and a cached
+pixel glow at each prop's `lightSources` sprite coordinates. The art exporter
+draws each façade's lighting with the same layout as its daylight sprite.
+Interaction markers and speech bubbles render above the lighting layers.
 The settings store saves Cycle, Day or Night. Cycle uses steady daylight
 when reduced motion is active, and fixed Day and Night apply immediately.
 
@@ -400,6 +418,13 @@ emits `WORLD_INTERACTION` on the Phaser scene with the selected map
 the action and opens the product modal or dialog. Both overlays use the shared
 UI store and return focus to the canvas when closed. Open overlays pause world
 interactions. Button activation resumes 250 ms after an overlay closes.
+
+Town NPC conversations live in the map's `conversations` list. When the player
+is nearby, Phaser shows one pixel speech bubble above the current speaker
+and advances the exchange on the world clock. Reduced motion, open overlays
+and travel hide the chatter. Talk on either participant opens the full
+exchange from the beginning, with the speaker included on each dialog line.
+An NPC with solo `lines` can still open its own dialog when it has no exchange.
 
 The canvas is in the Tab order with a screen-reader description of the controls.
 Tab leaves the canvas for the HUD. Keyboard movement pauses when focus is on

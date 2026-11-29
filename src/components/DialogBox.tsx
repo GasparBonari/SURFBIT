@@ -15,6 +15,7 @@ function DialogPanel({ dialog }: { dialog: Dialog }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const { advanceDialog, closeAll } = useUI.getState();
   const lastLine = dialog.index === dialog.lines.length - 1;
+  const { speaker, text } = dialog.lines[dialog.index];
 
   useEffect(() => {
     const panel = ref.current;
@@ -56,7 +57,7 @@ function DialogPanel({ dialog }: { dialog: Dialog }) {
         closeAll();
       }}
     >
-      <h2 id="dialog-speaker" className={`sb-pixel ${styles.speaker}`}>{dialog.name}</h2>
+      <h2 id="dialog-speaker" className={`sb-pixel ${styles.speaker}`}>{speaker}</h2>
       <button
         ref={advanceRef}
         type="button"
@@ -64,7 +65,10 @@ function DialogPanel({ dialog }: { dialog: Dialog }) {
         aria-label={lastLine ? "Finish dialog" : "Continue"}
         onClick={advanceDialog}
       >
-        <span id="dialog-line" aria-live="polite">{dialog.lines[dialog.index]}</span>
+        <span id="dialog-line" aria-live="polite" aria-atomic="true">
+          {dialog.index > 0 && <span className="sr-only">{speaker}. </span>}
+          {text}
+        </span>
         <span className={styles.indicator} aria-hidden="true">▼</span>
       </button>
       <button ref={closeRef} type="button" className={styles.close} aria-label="Close dialog" onClick={closeAll}>

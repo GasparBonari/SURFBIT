@@ -6,9 +6,12 @@ import type { MapDef } from "./types";
 
 const shops = ["boards", "wear", "gear", "goods", "workshop", "beach-club"] as const;
 
-function reachableFromDoor(def: MapDef) {
+function reachableFromSpawn(def: MapDef, spawn: string) {
   const blocked = buildBlocked(def);
-  const queue: { x: number; y: number }[] = [def.spawns.door];
+  for (const object of def.objects) {
+    if (object.type === "npc") blocked[object.y][object.x] = true;
+  }
+  const queue: { x: number; y: number }[] = [def.spawns[spawn]];
   const visited = new Set<string>();
 
   for (let i = 0; i < queue.length; i++) {
@@ -29,6 +32,7 @@ describe("shop interiors", () => {
     const [def, town] = await Promise.all([MAPS[shop](), MAPS.town()]);
     expect(() => validateMap(def)).not.toThrow();
     expect(def.spawns.door.facing).toBe("up");
+    expect(def.conversations).toBeUndefined();
 
     const storefront = town.objects.find((object) => object.type === "building" && object.id === shop);
     if (storefront?.type !== "building") throw new Error(`Missing storefront for ${shop}`);
@@ -41,7 +45,7 @@ describe("shop interiors", () => {
       x: storefront.door.x, y: storefront.door.y + 1, facing: "down",
     });
 
-    const reachable = reachableFromDoor(def);
+    const reachable = reachableFromSpawn(def, "door");
     const { x, y } = def.spawns.door;
     expect(def.ground[y + 1].slice(x, x + 2)).toBe("DD");
     expect(reachable(x, y + 1)).toBe(true);
@@ -55,6 +59,18 @@ describe("shop interiors", () => {
       const right = x + Math.floor(w / 2);
       const label = object.type === "display" ? object.productId : object.prop;
       expect(reachable(left, y + h) || reachable(right, y + h), label).toBe(true);
+    }
+  });
+
+  it("keeps the town conversation participants reachable", async () => {
+    const def = await MAPS.town();
+    const reachable = reachableFromSpawn(def, "default");
+    const speakers = new Set(def.conversations?.flatMap((turns) => turns.map(({ speaker }) => speaker)));
+    expect(speakers.size).toBeGreaterThanOrEqual(2);
+    for (const object of def.objects) {
+      if (object.type === "npc" && speakers.has(object.id)) {
+        expect(reachable(object.x, object.y + 1), object.name).toBe(true);
+      }
     }
   });
 

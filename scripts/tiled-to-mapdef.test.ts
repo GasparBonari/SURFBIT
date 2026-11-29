@@ -39,7 +39,10 @@ function tiledMap(def: MapDef) {
   return {
     type: "map", orientation: "orthogonal", infinite: false, width, height, tilewidth: TILE, tileheight: TILE,
     tilesets: [{ firstgid: 1, columns: TILE_NAMES.length, tilecount: TILE_NAMES.length, tilewidth: TILE, tileheight: TILE }],
-    properties: Object.entries({ key, name, kind, ambience }).map(([name, value]) => property(name, value)),
+    properties: [
+      ...Object.entries({ key, name, kind, ambience }).map(([name, value]) => property(name, value)),
+      ...(def.conversations ? [property("conversations", JSON.stringify(def.conversations))] : []),
+    ],
     layers: [ground, { type: "objectgroup", objects }, { type: "objectgroup", objects: spawns }] as const,
   };
 }

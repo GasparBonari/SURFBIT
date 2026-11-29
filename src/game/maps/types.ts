@@ -18,7 +18,13 @@ export interface MapDef {
   ambience: "beach" | "shop";
   ground: string[];
   objects: MapObject[];
+  conversations?: ConversationTurn[][];
   spawns: Record<string, Spawn>;
+}
+
+export interface ConversationTurn {
+  speaker: string;
+  text: string;
 }
 
 export interface Spawn {
@@ -79,6 +85,9 @@ export type MapObject =
       y: number;
       look: Look;
       behavior: "idle" | "wander";
+      facing?: Dir;
+      /** Pixel offset from the tile center to the seated sprite's feet. */
+      seat?: { x: number; y: number };
       name: string;
-      lines: string[];
+      lines?: string[];
     };

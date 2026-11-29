@@ -10,6 +10,7 @@ import { buildBlocked, buildGround } from "../maps/build";
 import type { Interaction, MapDef, MapKey } from "../maps/types";
 import { Ambient } from "../systems/ambient";
 import type { BlockedGrid } from "../systems/collision";
+import { Conversations } from "../systems/conversations";
 import { Daylight } from "../systems/daylight";
 import { Interactions, WORLD_INTERACTION } from "../systems/interaction";
 import { Npc } from "../systems/Npc";
@@ -53,6 +54,7 @@ export function createMapScene(
     private daylight?: Daylight;
     private worldElapsed = 0;
     private interactions?: Interactions;
+    private conversations?: Conversations;
     private transitioning = false;
     private readonly loadedAtlases = new Set<MapKey>(["town"]);
 
@@ -80,6 +82,8 @@ export function createMapScene(
         this.daylight = undefined;
         this.interactions?.destroy();
         this.interactions = undefined;
+        this.conversations?.destroy();
+        this.conversations = undefined;
         const ui = useUI.getState();
         ui.setWorldReady(false);
         if (ui.dialog || ui.product) ui.closeAll();
@@ -121,7 +125,9 @@ export function createMapScene(
           if (appearance !== previous.appearance) player.setAppearance(appearance);
         });
         this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object)] : []);
-        this.interactions = new Interactions(this, def.objects, this.npcs);
+        if (def.conversations?.length) this.conversations = new Conversations(this, def.conversations, this.npcs);
+        const talkingNpcs = this.npcs.filter((npc) => npc.definition.lines?.length || this.conversations?.dialogFor(npc));
+        this.interactions = new Interactions(this, def.objects, talkingNpcs);
         this.ambient = new Ambient(this, def, ground, animated, player.sprite);
         const camera = this.cameras.main;
         const interior = def.kind === "interior";
@@ -208,9 +214,10 @@ export function createMapScene(
             useUI.getState().openProduct(action.productId);
           } else if (action.kind === "talk") {
             npc?.turnToward(player.sprite);
-            useUI.getState().openDialog(action.name, action.lines);
+            const conversation = npc && this.conversations?.dialogFor(npc);
+            useUI.getState().openDialog(conversation ?? action.lines.map((text) => ({ speaker: action.name, text })));
           } else if (action.kind === "read") {
-            useUI.getState().openDialog(action.title, action.text);
+            useUI.getState().openDialog(action.text.map((text) => ({ speaker: action.title, text })));
           }
         };
         events.on(WORLD_INTERACTION, onInteraction);
@@ -243,16 +250,17 @@ export function createMapScene(
       if (!this.player) return;
       this.worldElapsed += delta;
       const reduced = prefersReducedMotion();
+      const overlayOpen = isOverlayOpen(useUI.getState());
       if (!this.transitioning) {
         const npcSprites = this.npcs.map((npc) => npc.sprite);
         this.player.update(delta, npcSprites, this.interactions?.reachesDoorway);
-        const pauseNpcs = isOverlayOpen(useUI.getState()) || reduced;
         for (const npc of this.npcs) {
           const obstacles = [this.player.sprite, ...npcSprites.filter((sprite) => sprite !== npc.sprite)];
-          npc.update(delta, this.blocked, obstacles, pauseNpcs);
+          npc.update(delta, this.blocked, obstacles, overlayOpen, reduced);
         }
         this.interactions?.update(time, this.player.sprite, this.player.direction);
       }
+      this.conversations?.update(delta, this.player.sprite, this.transitioning || overlayOpen || reduced);
       this.ambient?.update(delta, this.player.sprite);
       this.daylight?.update(this.worldElapsed, useSettings.getState().townLighting, reduced);
     }

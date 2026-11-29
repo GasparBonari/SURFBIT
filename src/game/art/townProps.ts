@@ -4,6 +4,12 @@ import { drawBoard, drawPlazaInlay, drawSmallWaveMark } from "./motifs";
 import { P } from "./palette";
 import type { PropSpec } from "./props";
 
+const stringLightY = (x: number) => 5 + Math.round(Math.sin(x / 47 * Math.PI) * 5);
+const stringLightBulbs = Array.from({ length: 6 }, (_, index) => {
+  const x = 4 + index * 8;
+  return { x, y: stringLightY(x) + 2, kind: "bulb" as const };
+});
+
 interface Frond {
   /** Direction in degrees (0 = east, 90 = south). */
   angle: number;
@@ -270,7 +276,7 @@ export const TOWN_PROPS = {
   },
   lamp: {
     w: 10, h: 36, foot: { w: 1, h: 1 }, solid: true, outline: false,
-    lightSource: { x: 5, y: 7 },
+    lightSources: [{ x: 5, y: 7, kind: "lamp" }],
     draw: (c, x) => {
       ellipse(c, x + 5, 34, 4, 1, P.shadow);
       rect(c, x + 4, 9, 2, 24, P.ironDark);
@@ -506,13 +512,14 @@ export const TOWN_PROPS = {
   },
   stringLights: {
     w: 48, h: 25, outline: false,
+    lightSources: stringLightBulbs,
     draw: (c, x) => {
       for (const col of [0, 46]) {
         rect(c, x + col, 4, 2, 21, P.woodDeep);
         rect(c, x + col, 4, 1, 18, P.woodLight);
       }
       for (let col = 0; col < 48; col++) {
-        const y = 5 + Math.round(Math.sin(col / 47 * Math.PI) * 5);
+        const y = stringLightY(col);
         px(c, x + col, y, P.woodDeep);
         if (col % 8 !== 4) continue;
         rect(c, x + col - 1, y + 1, 3, 2, P.glowWarm);

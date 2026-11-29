@@ -141,12 +141,38 @@ export function validateMap(def: MapDef): void {
   const npcHomes = new Set<string>();
   for (const object of def.objects) {
     if (object.type !== "npc") continue;
-    const { id, x, y } = object;
+    const { id, x, y, seat } = object;
     const home = `${x},${y}`;
     if (npcIds.has(id)) throw new Error(`${map} has duplicate NPC id "${id}"`);
-    if (blocked[y][x] || npcHomes.has(home)) throw new Error(`${map} NPC "${id}" is blocked at (${x}, ${y})`);
+    if (npcHomes.has(home) || (blocked[y][x] && !seat)) {
+      throw new Error(`${map} NPC "${id}" is blocked at (${x}, ${y})`);
+    }
+    if (seat) {
+      const onFurniture = def.objects.some((prop) => {
+        if (prop.type !== "prop") return false;
+        const spec: PropSpec = PROPS[prop.prop];
+        return spec.solid && containsTile(getFootprint(prop), x, y);
+      });
+      const aligned = [seat.x, seat.y].every((offset) => Number.isInteger(offset) && Math.abs(offset) <= TILE / 2);
+      if (!onFurniture || !aligned || object.behavior !== "idle" || !object.facing) {
+        throw new Error(`${map} NPC "${id}" needs a stationary seat on solid furniture with a facing`);
+      }
+    }
     npcIds.add(id);
     npcHomes.add(home);
+  }
+
+  const conversationSpeakers = new Set<string>();
+  for (const conversation of def.conversations ?? []) {
+    const speakers = new Set(conversation.map(({ speaker }) => speaker));
+    if (speakers.size < 2 || conversation.some(({ text }) => !text.trim())) {
+      throw new Error(`${map} conversations need at least two speakers and nonempty turns`);
+    }
+    for (const speaker of speakers) {
+      if (!npcIds.has(speaker)) throw new Error(`${map} has unknown conversation speaker "${speaker}"`);
+      if (conversationSpeakers.has(speaker)) throw new Error(`${map} NPC "${speaker}" has multiple conversations`);
+      conversationSpeakers.add(speaker);
+    }
   }
 
   for (const [name, { x, y }] of Object.entries(def.spawns)) {

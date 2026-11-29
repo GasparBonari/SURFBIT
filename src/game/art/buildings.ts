@@ -6,6 +6,15 @@ import { P } from "./palette";
 import { drawBoard, drawShirt, drawWaveMark } from "./motifs";
 import { PROPS } from "./props";
 
+function drawGlow(ctx: Ctx, x: number, y: number, rx: number, ry: number, strength = 1) {
+  ctx.save();
+  for (const [scale, alpha] of [[1, 0.06], [0.85, 0.10], [0.66, 0.16], [0.45, 0.21]]) {
+    ctx.globalAlpha = alpha * strength;
+    ellipse(ctx, x, y, Math.max(1, Math.round(rx * scale)), Math.max(1, Math.round(ry * scale)), P.glowWarm);
+  }
+  ctx.restore();
+}
+
 function drawGable(ctx: Ctx, w: number, eave: number, roof: BuildingStyle["roof"]) {
   const center = Math.floor(w / 2);
   const halfWidth = Math.floor(w * 0.43);
@@ -97,7 +106,7 @@ function drawSign(ctx: Ctx, w: number, eave: number, label: string, front: Build
   }
 }
 
-function drawDoor(ctx: Ctx, center: number, bottom: number, boarded: boolean, open: boolean) {
+function drawDoor(ctx: Ctx, center: number, bottom: number, boarded: boolean, open: boolean, lighting?: Ctx) {
   const x = center - 10;
   const y = bottom - 31;
   box(ctx, x, y, 20, 31, P.woodDark, P.woodDeep);
@@ -113,6 +122,10 @@ function drawDoor(ctx: Ctx, center: number, bottom: number, boarded: boolean, op
     rect(ctx, x + 3, y + 20, 16, 10, P.wood);
     for (const row of [22, 25, 28]) rect(ctx, x + 3, y + row, 16, 1, P.woodDark);
     rect(ctx, x + 3, y + 20, 16, 1, P.woodLight);
+    if (lighting) {
+      drawGlow(lighting, center, y + 13, 18, 23);
+      rect(lighting, x + 9, y + 8, 3, 1, P.glow);
+    }
     return;
   }
   box(ctx, x + 4, y + 3, 12, 13, P.navy, P.woodDeep);
@@ -122,7 +135,16 @@ function drawDoor(ctx: Ctx, center: number, bottom: number, boarded: boolean, op
   rect(ctx, x + 5, y + 9, 10, 1, P.woodDeep);
   box(ctx, x + 5, y + 18, 10, 9, P.wood, P.woodDeep);
   rect(ctx, x + 16, y + 18, 2, 2, P.sun);
-  if (!boarded) return;
+  if (!boarded) {
+    if (lighting) {
+      drawGlow(lighting, center, y + 9, 14, 15, 0.7);
+      rect(lighting, x + 5, y + 4, 4, 5, P.glow);
+      rect(lighting, x + 10, y + 4, 5, 5, P.glowWarm);
+      rect(lighting, x + 5, y + 10, 4, 5, P.glowWarm);
+      rect(lighting, x + 10, y + 10, 5, 5, P.sunDark);
+    }
+    return;
+  }
 
   for (let i = 0; i < 7; i++) {
     rect(ctx, x - 1 + i * 3, y + 18 - i, 4, 5, P.woodDeep);
@@ -285,7 +307,7 @@ function drawVine(ctx: Ctx, x: number, y: number, bottom: number) {
   }
 }
 
-function drawWorkshop(ctx: Ctx, w: number, top: number, bottom: number) {
+function drawWorkshop(ctx: Ctx, w: number, top: number, bottom: number, lighting?: Ctx) {
   box(ctx, 10, top, w - 20, bottom - top, P.woodDeep, P.woodDark);
   rect(ctx, 15, top + 3, w - 30, 2, P.woodLight);
   const workbench = Math.floor(w * 0.29);
@@ -313,9 +335,13 @@ function drawWorkshop(ctx: Ctx, w: number, top: number, bottom: number) {
     rect(ctx, x, top, 5, bottom - top, P.wood);
     rect(ctx, x, top + 3, 2, bottom - top - 4, P.woodLight);
   }
+  if (lighting) {
+    drawGlow(lighting, workbench, top + 24, 41, 29);
+    rect(lighting, workbench - 3, top + 14, 7, 1, P.glow);
+  }
 }
 
-function drawCottage(ctx: Ctx, w: number, eave: number, bottom: number, doorX: number, shutters: string) {
+function drawCottage(ctx: Ctx, w: number, eave: number, bottom: number, doorX: number, shutters: string, lighting?: Ctx) {
   const y = bottom - 29;
   for (const x of [18, w - 39]) {
     box(ctx, x, y, 21, 19, P.navy, P.woodDeep);
@@ -328,8 +354,15 @@ function drawCottage(ctx: Ctx, w: number, eave: number, bottom: number, doorX: n
       for (let slat = y + 4; slat < y + 15; slat += 3) rect(ctx, shutterX + 1, slat, 4, 1, P.woodDark);
     }
     rect(ctx, x - 1, y + 18, 23, 2, P.woodLight);
+    if (lighting) {
+      drawGlow(lighting, x + 10, y + 9, 18, 13, 0.85);
+      rect(lighting, x + 2, y + 2, 8, 5, P.glow);
+      rect(lighting, x + 11, y + 2, 8, 5, P.glowWarm);
+      rect(lighting, x + 2, y + 8, 8, 7, P.glowWarm);
+      rect(lighting, x + 11, y + 8, 8, 7, P.sunDark);
+    }
   }
-  drawDoor(ctx, doorX, bottom, false, false);
+  drawDoor(ctx, doorX, bottom, false, false, lighting);
   const lintelY = Math.min(eave + 8, bottom - 33);
   rect(ctx, doorX - 12, lintelY, 24, 4, P.woodDark);
   rect(ctx, doorX - 12, lintelY, 24, 1, P.woodLight);
@@ -343,7 +376,7 @@ interface Entrance {
 }
 
 /** Dimensions and the entrance's horizontal offset are in pixels. */
-export function buildBuilding(w: number, h: number, style: BuildingStyle, label: string, entrance?: Entrance) {
+export function buildBuilding(w: number, h: number, style: BuildingStyle, label: string, entrance?: Entrance, lighting?: Ctx) {
   const [canvas, ctx] = makeCanvas(w, h);
   const { front } = style;
   const eave = Math.round(h * (front === "cottage" ? 0.52 : 0.45));
@@ -352,7 +385,7 @@ export function buildBuilding(w: number, h: number, style: BuildingStyle, label:
   drawWall(ctx, w, h, eave - 2, style);
   drawRoof(ctx, w, eave, style);
   if (front === "cottage") {
-    drawCottage(ctx, w, eave, bottom, doorX, style.shutters ?? P.teal);
+    drawCottage(ctx, w, eave, bottom, doorX, style.shutters ?? P.teal, lighting);
     return canvas;
   }
   if (front && front !== "gear") drawGable(ctx, w, eave, style.roof);
@@ -360,8 +393,9 @@ export function buildBuilding(w: number, h: number, style: BuildingStyle, label:
   const displayY = bottom - 32;
   const leftWidth = doorX - 32;
   const rightWidth = w - doorX - 32;
+  const boarded = entrance?.boarded ?? false;
   if (front === "shaping") {
-    drawWorkshop(ctx, w, eave + 11, bottom);
+    drawWorkshop(ctx, w, eave + 11, bottom, boarded ? undefined : lighting);
   } else if (front === "surfboards") {
     box(ctx, 12, displayY - 4, w - 24, 35, P.woodDark, P.woodDeep);
     if (leftWidth >= 18) drawShopInterior(ctx, 16, displayY, leftWidth, false);
@@ -371,9 +405,22 @@ export function buildBuilding(w: number, h: number, style: BuildingStyle, label:
     const rightDisplay = front === "gear" || front === "flagship" ? "bottles" : front;
     drawDisplay(ctx, doorX + 16, displayY, rightWidth, rightDisplay);
   }
-  const boarded = entrance?.boarded ?? false;
+  if (lighting && !boarded && front !== "shaping") {
+    for (const [x, width] of [[16, leftWidth], [doorX + 16, rightWidth]]) {
+      if (width < 18) continue;
+      drawGlow(lighting, x + width / 2, displayY + 15, width / 2 + 10, 24, 0.7);
+      lighting.save();
+      lighting.globalAlpha = 0.24;
+      rect(lighting, x + 2, displayY + 4, width - 4, 23, P.glowWarm);
+      lighting.restore();
+      if (front === "surfboards") rect(lighting, x + Math.floor(width / 2) - 1, displayY + 9, 3, 1, P.glow);
+      if (front === "cafe") {
+        for (const bulb of [x + 8, x + width - 9]) px(lighting, bulb, displayY + 10, P.glow);
+      }
+    }
+  }
   const openFront = front === "surfboards" || front === "gear" || front === "flagship" || front === "cafe";
-  drawDoor(ctx, doorX, bottom, boarded, openFront && !boarded);
+  drawDoor(ctx, doorX, bottom, boarded, openFront && !boarded, lighting);
 
   if (style.awnings) {
     const awningY = displayY - 8;

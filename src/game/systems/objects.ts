@@ -3,7 +3,8 @@ import { PROPS, type PropSpec } from "../art/props";
 import { TILE } from "../art/tiles";
 import { getFootprint } from "../maps/build";
 import type { MapDef } from "../maps/types";
-import { buildingTextureKey, propTextureKey, requireTexture } from "../textures";
+import { buildingLightTextureKey, buildingTextureKey, propTextureKey, requireTexture } from "../textures";
+import type { WorldLight } from "./daylight";
 
 export interface AnimatedProp {
   sprite: Phaser.GameObjects.Sprite;
@@ -12,9 +13,9 @@ export interface AnimatedProp {
   pingPong?: boolean;
 }
 
-export function spawnObjects(scene: Phaser.Scene, { key: map, objects }: MapDef) {
+export function spawnObjects(scene: Phaser.Scene, { key: map, kind, objects }: MapDef) {
   const animated: AnimatedProp[] = [];
-  const lights: { x: number; y: number }[] = [];
+  const lights: WorldLight[] = [];
   for (const object of objects) {
     if (object.type === "npc") continue;
 
@@ -23,6 +24,10 @@ export function spawnObjects(scene: Phaser.Scene, { key: map, objects }: MapDef)
       const key = requireTexture(scene, buildingTextureKey(map, id));
       const bottom = (y + h) * TILE;
       scene.add.image(x * TILE, bottom, key).setOrigin(0, 1).setDepth(bottom);
+      if (kind === "outdoor") {
+        const texture = requireTexture(scene, buildingLightTextureKey(map, id));
+        lights.push({ x: x * TILE, y: y * TILE, kind: "facade", texture });
+      }
     } else {
       const prop: PropSpec = PROPS[object.prop];
       const { w } = getFootprint(object);
@@ -31,8 +36,8 @@ export function spawnObjects(scene: Phaser.Scene, { key: map, objects }: MapDef)
       const depth = prop.flat ? 1 : prop.wall ? 2 : bottom;
       const key = requireTexture(scene, propTextureKey(object.prop, object.tint));
       const sprite = scene.add.sprite(x, bottom, key, 0).setOrigin(0.5, 1).setDepth(depth);
-      if (prop.lightSource) {
-        lights.push({ x: x - prop.w / 2 + prop.lightSource.x, y: bottom - prop.h + prop.lightSource.y });
+      for (const source of prop.lightSources ?? []) {
+        lights.push({ x: x - prop.w / 2 + source.x, y: bottom - prop.h + source.y, kind: source.kind });
       }
       if (prop.animation && prop.frames && prop.frames > 1) {
         animated.push({ sprite, frames: prop.frames, ...prop.animation });

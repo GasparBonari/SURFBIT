@@ -4,7 +4,7 @@ import { PROPS, type Tint } from "../src/game/art/props";
 import { LEGEND, TILE, TILE_NAMES, type TileName } from "../src/game/art/tiles";
 import { validateMap } from "../src/game/maps/build";
 import { MAPS } from "../src/game/maps/index";
-import { DISPLAY_PROPS, type BuildingStyle, type Interaction, type MapDef, type MapKey, type MapObject, type Spawn } from "../src/game/maps/types";
+import { DISPLAY_PROPS, type BuildingStyle, type ConversationTurn, type Interaction, type MapDef, type MapKey, type MapObject, type Spawn } from "../src/game/maps/types";
 
 const terrain = new Map<TileName, string>(
   Object.entries(LEGEND).flatMap(([code, { tiles }]) => tiles.map((tile) => [tile, code] as const)),
@@ -75,6 +75,16 @@ function mapKey(value: unknown, field: string): MapKey {
 
 function lines(value: unknown, field: string): string[] {
   return list(value, field).map((line, index) => string(line, `${field}[${index}]`, true));
+}
+
+function conversations(value: unknown, field: string): ConversationTurn[][] {
+  const data = JSON.parse(string(value, field)) as unknown;
+  return list(data, field).map((conversation, index) =>
+    list(conversation, `${field}[${index}]`).map((turn) => {
+      const { speaker, text } = record(turn, "conversation turn");
+      return { speaker: string(speaker, "turn.speaker"), text: string(text, "turn.text") };
+    }),
+  );
 }
 
 function interaction(value: unknown): Interaction {
@@ -189,7 +199,12 @@ function readObject(value: unknown): MapObject | { type: "spawn"; name: string; 
       case "npc":
         return {
           type, id: name, x, y, look: look(data.look), behavior: oneOf(data.behavior, "behavior", ["idle", "wander"]),
-          name: string(data.name, "NPC name"), lines: lines(data.lines, "lines"),
+          facing: optional(data.facing, "facing", (value, field) => oneOf(value, field, DIRS)),
+          seat: optional(data.seat, "seat", (value, field) => {
+            const seat = record(value, field);
+            return { x: integer(seat.x, "seat.x", -TILE / 2), y: integer(seat.y, "seat.y", -TILE / 2) };
+          }),
+          name: string(data.name, "NPC name"), lines: optional(data.lines, "lines", lines),
         };
     }
   } catch (error) {
@@ -264,6 +279,7 @@ export function tiledToMapDef(input: unknown): MapDef {
     kind: oneOf(mapProps.get("kind"), "map kind", ["outdoor", "interior"]),
     ambience: oneOf(mapProps.get("ambience"), "map ambience", ["beach", "shop"]),
     ground, objects, spawns: Object.fromEntries(spawns),
+    conversations: optional(mapProps.get("conversations"), "conversations", conversations),
   };
   validateMap(def);
   return def;

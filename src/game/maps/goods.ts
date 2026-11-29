@@ -48,6 +48,14 @@ const def: MapDef = {
     { type: "display", prop: "towelLadder", x: 18, y: 7, productId: "stripe-beach-towel", tint: { color: P.coral, accent: P.cream } },
     { type: "prop", prop: "waveRug", x: 8, y: 9, tint: { color: P.sandLight, accent: P.navy } },
     { type: "display", prop: "teeTable", x: 7, y: 7, productId: "logo-tee", tint: { color: P.cream, accent: P.coral } },
+    {
+      type: "npc", id: "ines", x: 6, y: 7, behavior: "wander", facing: "right", name: "Ines",
+      look: { skin: P.skin4, hair: P.ink, hairStyle: "ponytail", shirt: P.sun, shorts: P.navy },
+    },
+    {
+      type: "npc", id: "eli", x: 10, y: 7, behavior: "wander", facing: "left", name: "Eli",
+      look: { skin: P.skin2, hair: P.woodDark, hairStyle: "short", shirt: P.productTeal, shorts: P.woodDeep },
+    },
     { type: "prop", prop: "roundRug", x: 2, y: 9 },
     { type: "prop", prop: "pouf", x: 2, y: 9 },
     { type: "prop", prop: "pottedPalm", x: 4, y: 10 },

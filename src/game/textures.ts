@@ -14,6 +14,10 @@ export function buildingTextureKey(map: MapKey, id: string) {
   return `building:${map}:${id}`;
 }
 
+export function buildingLightTextureKey(map: MapKey, id: string) {
+  return `light:${map}:${id}`;
+}
+
 export function npcTextureKey(map: MapKey, id: string) {
   return `npc:${map}:${id}`;
 }

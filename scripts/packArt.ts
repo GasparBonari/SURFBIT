@@ -7,7 +7,7 @@ import { buildTileset, TILE } from "../src/game/art/tiles";
 import { drawFootprint, drawGull } from "../src/game/art/townProps";
 import { MAPS } from "../src/game/maps/index";
 import type { MapDef } from "../src/game/maps/types";
-import { buildingTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "../src/game/textures";
+import { buildingLightTextureKey, buildingTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "../src/game/textures";
 
 type Sprite = { canvas: HTMLCanvasElement; sheet?: ArtFrame["sheet"] };
 const characterSheet = { width: CHAR_W, height: CHAR_H };
@@ -38,18 +38,20 @@ function drawTownEffects() {
   ]);
 }
 
-function drawMapSprites({ key: map, objects }: MapDef, sprites: Map<string, Sprite>, shared?: Map<string, Sprite>) {
+function drawMapSprites({ key: map, kind, objects }: MapDef, sprites: Map<string, Sprite>, shared?: Map<string, Sprite>) {
   const defaultTint = { color: P.teal, accent: P.cream };
   for (const object of objects) {
     if (object.type === "building") {
       const { id, x, w, h, style, label, door, interact } = object;
+      const lighting = kind === "outdoor" ? makeCanvas(w * TILE, h * TILE) : undefined;
       const canvas = buildBuilding(w * TILE, h * TILE, style, label, {
         x: (door.x - x + 0.5) * TILE,
         boarded: Boolean(label) && interact?.kind !== "enter",
-      });
+      }, lighting?.[1]);
       sprites.set(buildingTextureKey(map, id), { canvas });
+      if (lighting) sprites.set(buildingLightTextureKey(map, id), { canvas: lighting[0] });
     } else if (object.type === "npc") {
-      const canvas = buildCharacterSheet(object.look);
+      const canvas = buildCharacterSheet(object.look, Boolean(object.seat));
       sprites.set(npcTextureKey(map, object.id), { canvas, sheet: characterSheet });
     } else {
       const key = propTextureKey(object.prop, object.tint);

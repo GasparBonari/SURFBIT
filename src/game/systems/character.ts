@@ -5,7 +5,7 @@ export class Character {
   readonly sprite: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, private readonly texture: string, private facing: Dir) {
+  constructor(scene: Phaser.Scene, x: number, y: number, private readonly texture: string, protected facing: Dir) {
     for (const [row, direction] of DIRS.entries()) {
       const key = `${texture}-walk-${direction}`;
       if (scene.anims.exists(key)) continue;

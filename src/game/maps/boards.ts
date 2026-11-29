@@ -63,6 +63,14 @@ const def: MapDef = {
     { type: "prop", prop: "rug", x: 13, y: 9, tint: jute },
     { type: "display", prop: "boardRack", x: 4, y: 8, productId: "sunset-shortboard", tint: { color: P.coral, accent: P.cream } },
     { type: "display", prop: "boardRack", x: 13, y: 8, productId: "pixel-fish", tint: { color: P.fishBlue, accent: P.coral } },
+    {
+      type: "npc", id: "mina", x: 3, y: 8, behavior: "wander", facing: "right", name: "Mina",
+      look: { skin: P.skin2, hair: P.woodDeep, hairStyle: "curly", shirt: P.lilac, shorts: P.navy },
+    },
+    {
+      type: "npc", id: "teo", x: 7, y: 8, behavior: "wander", facing: "left", name: "Teo",
+      look: { skin: P.skin4, hair: P.ink, hairStyle: "short", shirt: P.sky, shorts: P.tealDark },
+    },
     { type: "prop", prop: "waveMat", x: 9, y: 10, tint: brand },
     { type: "prop", prop: "pottedPalm", x: 1, y: 11 },
     { type: "prop", prop: "pottedPalm", x: 18, y: 12 },

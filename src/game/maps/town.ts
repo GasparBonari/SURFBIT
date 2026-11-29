@@ -137,17 +137,12 @@ const def: MapDef = {
     { type: "prop", prop: "boardsInSand", x: 24, y: 31 },
     { type: "prop", prop: "volleyballNet", x: 2, y: 38 },
     {
-      type: "npc", id: "tali", x: 23, y: 15, behavior: "wander", name: "Tali",
+      type: "npc", id: "tali", x: 25, y: 17, behavior: "idle", facing: "right", name: "Tali",
       look: { skin: P.skin3, hair: P.woodDeep, hairStyle: "long", shirt: P.hibiscus, shorts: P.navy, hat: { style: "straw", color: P.thatchLight, brim: P.woodDark } },
-      lines: [
-        "Morning! Boards is just across the plaza to the northwest.",
-        "Goods has beach towels and caps. Look for the terracotta roof north of the plaza.",
-      ],
     },
     {
-      type: "npc", id: "rui", x: 31, y: 23, behavior: "wander", name: "Rui",
+      type: "npc", id: "rui", x: 27, y: 17, behavior: "idle", facing: "left", name: "Rui",
       look: { skin: P.skin2, hair: P.ink, hairStyle: "short", shirt: P.sun, shorts: P.tealDark, hat: { style: "backwardCap", color: P.deepBlue, brim: P.navy } },
-      lines: ["The stairs just south of the plaza go straight down to the sand."],
     },
     {
       type: "npc", id: "bea", x: 8, y: 31, behavior: "wander", name: "Bea",
@@ -180,6 +175,14 @@ const def: MapDef = {
     ...placeProps("volleyballPost", [[2, 38], [5, 38]]),
     ...placeProps("fence", [[1, 6], [5, 6], [17, 6], [21, 6]]),
     ...placeProps("cafeTable", [[43, 26], [50, 26]]),
+    {
+      type: "npc", id: "luz", x: 43, y: 26, seat: { x: -2, y: 8 }, behavior: "idle", facing: "right", name: "Luz",
+      look: { skin: P.skin3, hair: P.ink, hairStyle: "bun", shirt: P.coral, shorts: P.tealDark },
+    },
+    {
+      type: "npc", id: "ivo", x: 44, y: 26, seat: { x: 3, y: 8 }, behavior: "idle", facing: "left", name: "Ivo",
+      look: { skin: P.skin2, hair: P.woodDeep, hairStyle: "short", shirt: P.sky, shorts: P.navy },
+    },
     ...placeProps("lamp", [[5, 20], [20, 13], [35, 12], [38, 17], [15, 24], [38, 24], [53, 18]]),
     ...placeProps("bench", [[4, 24], [15, 29], [23, 24], [34, 23], [2, 29]]),
     ...placeProps("trashBin", [[15, 21], [8, 30], [37, 23]]),
@@ -229,6 +232,20 @@ const def: MapDef = {
       [16, 22], [34, 22], [35, 21], [5, 26], [7, 26], [16, 26], [20, 26], [23, 26], [25, 26],
       [34, 26], [37, 26], [53, 25], [55, 25], [58, 26], [23, 30],
     ]),
+  ],
+  conversations: [
+    [
+      { speaker: "tali", text: "Boards first? It's just northwest of the plaza." },
+      { speaker: "rui", text: "I'll meet you on the sand by the south stairs." },
+      { speaker: "tali", text: "I'll grab a towel at Goods. Look for the red roof." },
+      { speaker: "rui", text: "Save me a spot while I check the tide." },
+    ],
+    [
+      { speaker: "luz", text: "Coffee tastes better after a surf." },
+      { speaker: "ivo", text: "Especially with that view." },
+      { speaker: "luz", text: "Dawn patrol again tomorrow?" },
+      { speaker: "ivo", text: "Same table afterwards?" },
+    ],
   ],
   spawns: {
     default: { x: 28, y: 20, facing: "down" },

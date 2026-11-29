@@ -45,6 +45,14 @@ const def: MapDef = {
     },
     { type: "prop", prop: "cafeTable", x: 9, y: 6 },
     {
+      type: "npc", id: "sana", x: 8, y: 6, behavior: "wander", facing: "right", name: "Sana",
+      look: { skin: P.skin3, hair: P.ink, hairStyle: "curly", shirt: P.teal, shorts: P.cream },
+    },
+    {
+      type: "npc", id: "finn", x: 11, y: 6, behavior: "wander", facing: "left", name: "Finn",
+      look: { skin: P.skin1, hair: P.woodDark, hairStyle: "short", shirt: P.hibiscus, shorts: P.navy },
+    },
+    {
       type: "prop", prop: "guideRack", x: 1, y: 8,
       interact: {
         kind: "read", title: "Surf guide",

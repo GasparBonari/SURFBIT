@@ -184,6 +184,7 @@ should use a mix.
 | Rotation | **Never rotate pixel sprites.** Use extra frames for sway/wobble |
 | Gradients | None in sprites. Light glows are the only exception (additive, low alpha) |
 | Text in world | 3×5 pixel font (`src/game/art/font.ts`), uppercase |
+| Overhead speech | 3×5 pixel font and bubble capped at 2× screen scale |
 
 ### Size reference
 
@@ -215,14 +216,17 @@ Full scene layouts: [SCENES.md](SCENES.md).
 | Lamp flicker | alpha tween | 0.75–1.0, irregular |
 | Town lighting | daylight, sunset, night, dawn | 8 minutes per loop, smooth transitions |
 | Footprints | — | fade over 2.5 s |
+| NPC chatter | one pixel speech bubble per turn | 3.2 s per turn, 9 s between exchanges |
 
 **Reduced motion** (OS setting or in-game toggle): no gulls, sway,
-flicker, lighting transitions or camera fades. Water tiles and the shore overlay
+flicker, lighting transitions, ambient chatter or camera fades. Water tiles and the shore overlay
 still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
 
 Outdoor light uses the daylight reference as its baseline. Warm Terracotta
 Dark tint colors sunset and dawn, deep Indigo shades the town at night, and
-low-alpha pixel halos in Glow and Glow Warm pick out the streetlamps.
+pixel halos in Glow and Glow Warm pick out streetlamps, display windows,
+doorways, and the Beach Club's string lights. Keep display contents and
+window mullions readable under the light.
 
 ## Production art
 

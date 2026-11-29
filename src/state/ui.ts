@@ -8,9 +8,13 @@ export interface Prompt {
   label: string;
 }
 
+export interface DialogLine {
+  speaker: string;
+  text: string;
+}
+
 export interface Dialog {
-  name: string;
-  lines: string[];
+  lines: readonly DialogLine[];
   index: number;
 }
 
@@ -31,7 +35,7 @@ interface UIState {
   setLocation(key: string, name: string): void;
   setPrompt(p: Prompt | null): void;
   openProduct(handle: string): void;
-  openDialog(name: string, lines: string[]): void;
+  openDialog(lines: readonly DialogLine[]): void;
   advanceDialog(): void;
   openPanel(panel: Panel): void;
   setUpcomingStores(stores: UIState["upcomingStores"]): void;
@@ -56,8 +60,9 @@ export const useUI = create<UIState>()((set, get) => ({
     set({ prompt });
   },
   openProduct: (handle) => set({ product: handle, dialog: null, panel: null }),
-  openDialog: (name, lines) =>
-    set({ dialog: { name, lines, index: 0 }, product: null, panel: null }),
+  openDialog: (lines) => {
+    if (lines.length) set({ dialog: { lines, index: 0 }, product: null, panel: null });
+  },
   advanceDialog: () => {
     const d = get().dialog;
     if (!d) return;

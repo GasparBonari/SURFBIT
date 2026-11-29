@@ -285,9 +285,17 @@ traditional shop", so record this as a decision.
     static daylight in Cycle mode and still honors explicit Day or Night.
     Compare daylight and nighttime screenshots with `beach-town.webp`.
 
-Other ideas: seasonal decorations & limited drops · NPC conversations · Easter eggs ·
-surf mini-game · loyalty points · surfboard configurator (Workshop) ·
-multiplayer · Supabase accounts & saved preferences.
+- [x] **7.3 NPC conversations**
+  - Do: give townsfolk a short, map-authored exchange with nearby chatter
+    above the active speaker. Add browsing shoppers and Beach Club guests
+    who walk around and pause near displays or seating.
+  - Accept: plaza chatter plays without interrupting exploration, and players
+    can read the exchange with speaker names using keyboard or touch.
+    Reduced motion pauses ambient chatter and wandering. Doors, product
+    displays and signs remain reachable. Compare screenshots with the town,
+    Boards and Wear references and the Goods and Beach Club briefs.
+
+Other ideas: Easter eggs · surf mini-game · surfboard configurator (Workshop)
 
 ---
 
@@ -346,3 +354,7 @@ multiplayer · Supabase accounts & saved preferences.
 - 2026-11-27 — Step 7.1 complete. Added local player appearance settings with a pixel preview and reset. Verified keyboard and touch controls, all four walk directions, shop travel, reload, and the original outfit for existing settings.
 - 2026-11-27 — Step 7.1 follow-up. Separated Settings into Audio, Appearance and Accessibility tabs. Verified keyboard and touch navigation, focus return, and scrolling on short screens.
 - 2026-11-27 — Step 7.2 complete. Added an outdoor day/night cycle, glowing streetlamps and saved lighting controls. Compared day and night with the town reference and verified shop travel, keyboard and touch controls, and reduced motion in Chromium.
+- 2026-11-27 — Step 7.3 complete. Added a plaza conversation with speech bubbles and keyboard and touch dialogue, plus roaming shoppers in Boards, Wear and Goods and guests in the Beach Club. Verified reduced motion, product and sign interactions, and compared the scenes with their references or briefs.
+- 2026-11-27 — Step 7.3 follow-up. Seated Luz and Ivo at the western table on the Beach Club deck and gave them a conversation. Checked the chairs and speech bubbles in daylight and at night and verified dialogue by keyboard and touch.
+- 2026-11-27 — Step 7.2 follow-up. Added nighttime lighting to the six shopfronts, both cottages, and the Beach Club deck bulbs. Compared the day and night views with the town reference and verified the lighting cycle, fixed modes, and reduced motion in Chromium.
+- 2026-11-27 — Step 7.3 follow-up. Made overhead speech bubbles and text more compact by capping their screen scale at 2×. Checked the result against the owner's screenshot and verified desktop and touch dialogue in Chromium.

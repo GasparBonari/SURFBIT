@@ -68,7 +68,9 @@ there** and links to each shop's catalog section with **Browse online**.
 
 All footprints include the roof. Doors are on the bottom row and usually
 centered. All six shops are enterable. The optional `upcomingStoreName` field
-is available for future storefronts. No buildings currently set it.
+is available for future storefronts. No buildings currently set it. As the
+town darkens, shop displays and doorways, cottage windows, and the Workshop
+bench glow warm.
 
 | id | Label on sign | Enterable | Size | Roof | Walls | Signature details |
 |---|---|---|---|---|---|---|
@@ -98,20 +100,21 @@ is available for future storefronts. No buildings currently set it.
 | Volleyball net | Beach left | Solid posts |
 | Rock clusters | Beach corners and waterline | Solid |
 | Lifeguard tower (with life ring) | Beach right | Solid |
-| Café tables + chairs, string lights, chalkboard | Beach Club deck | Solid tables |
+| Café tables + chairs, string lights, chalkboard | Beach Club deck | Solid tables; warm bulbs after sunset |
 | Flags | Beach Club pole | 3-frame wave |
 
 ### NPCs (town)
 
 | NPC | Behavior | Look |
 |---|---|---|
-| Tali | wander, northwest plaza | Red tee, straw hat. Points to Boards and Goods. |
-| Rui | wander, south plaza | Yellow tee, backward cap. Points to the beach stairs. |
+| Tali | Chats with Rui by the plaza inlay | Red tee, straw hat. Points to Boards and Goods. |
+| Rui | Chats with Tali by the plaza inlay | Yellow tee, backward cap. Points to the beach stairs. |
 | Bea | wander along the beach | Teal tee, bucket hat. Gives a tide tip. |
 | Imani | idle on the beach by the Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
 | Surfer carrying a board | wander along the beach | Wetsuit or tee, board under arm |
 | Shopper | wander near Gear | Blue tee |
 | Shopper | wander near Wear | Light-blue tee |
+| Luz and Ivo | Sit across from each other at the western table on the Beach Club deck | Coral and sky tees. Chat over coffee after a surf. |
 
 ---
 
@@ -160,6 +163,8 @@ entrance, wave-logo mats (center + entrance).
 Shopkeeper: bearded man, white cap with wave mark, white SURFBIT tee
 (`idle`, behind the counter).
 
+Mina and Teo browse the center-left board rack and walk around nearby.
+
 ---
 
 ## 3. Wear interior (`wear`)
@@ -205,6 +210,8 @@ under racks and mannequins (each rug centered under its rack; the two-tile tee
 rack uses `narrowRug`), log posts at the entrance.
 
 Shopkeeper: curly-haired woman, white cap, cream tee (`idle`, behind the counter).
+
+Ada and Jo browse the hoodie rack and walk around nearby.
 
 The Wave Trucker Cap is displayed for sale at Goods (§8).
 
@@ -422,6 +429,8 @@ its fronds clear of the pouf.
 cream wave mark, cream shorts, cream bucket hat. Lani points shoppers to the
 caps by the window and the stickers by the door.
 
+Ines and Eli browse the wave tees and walk around the display table.
+
 ---
 
 ## 9. Workshop interior (`workshop`)
@@ -592,3 +601,5 @@ wicker chair + pouf + coffee table around (4, 8), wetsuit hangers (17, 4) and
 accent, hibiscus tee, cream shorts. **Surf coach:** Ben (`idle`, school
 corner at (16, 6)): sun-dark hair, teal wetsuit (`wetsuit: true`), barefoot. Their lines
 invite you to book a lesson or rent a board; no prices.
+
+Sana and Finn wander near the café table and look toward it when they pause.

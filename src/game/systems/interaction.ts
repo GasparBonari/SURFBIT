@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { prefersReducedMotion, useSettings } from "@/state/settings";
 import { isOverlayOpen, useUI, type Prompt } from "@/state/ui";
-import { CHAR_H, type Dir } from "../art/characters";
+import type { Dir } from "../art/characters";
 import { PROPS } from "../art/props";
 import { TILE } from "../art/tiles";
 import { gameEvents } from "../bridge";
@@ -91,7 +91,7 @@ export class Interactions {
     this.doorways = doorways;
     for (const npc of npcs) {
       const { name, lines } = npc.definition;
-      this.targets.push({ action: { kind: "talk", name, lines }, prompt: { verb: "Talk", label: name }, npc });
+      this.targets.push({ action: { kind: "talk", name, lines: lines ?? [] }, prompt: { verb: "Talk", label: name }, npc });
     }
     this.marker = scene.add.sprite(0, 0, "marker", 0).setOrigin(0.5, 1).setDepth(100_004).setVisible(false);
     this.keyboard = scene.input.keyboard;
@@ -123,7 +123,7 @@ export class Interactions {
     if (this.current) {
       const bob = this.reduced ? 0 : Math.round(2 * Math.sin(time / 160));
       const { npc } = this.current;
-      if (npc) this.marker.setPosition(npc.sprite.x, npc.sprite.y - CHAR_H - 3 + bob);
+      if (npc) this.marker.setPosition(npc.sprite.x, npc.headY - 3 + bob);
       else this.marker.setPosition(this.current.x, this.current.markerY - 3 + bob);
     }
   }

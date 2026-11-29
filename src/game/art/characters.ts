@@ -1,9 +1,10 @@
-import type { PlayerAppearance } from "@/state/playerAppearance";
+import type { PlayerAppearance } from "../../state/playerAppearance";
 import { type Ctx, ellipse, makeCanvas, px, rect, shade } from "./canvas";
 import { P } from "./palette";
 
 export const CHAR_W = 16;
 export const CHAR_H = 32;
+export const SEATED_DROP = 4;
 export const DIRS = ["down", "left", "right", "up"] as const;
 export type Dir = (typeof DIRS)[number];
 
@@ -95,6 +96,24 @@ function drawLegs(ctx: Ctx, look: Look, side: boolean, pose: Pose) {
   rect(ctx, 4, 21, 8, 4, shorts);
   rect(ctx, 5, 24, 6, 1, shade(shorts, -0.25));
   if (!side) px(ctx, 8, 23, shade(shorts, -0.25));
+}
+
+function drawSeatedLegs(ctx: Ctx, look: Look, side: boolean) {
+  const shorts = look.wetsuit ? look.shirt : look.shorts;
+  const legs = look.wetsuit ? look.shirt : look.skin;
+  const shoe = look.barefoot ? look.skin : look.shoes ?? P.navy;
+  if (side) {
+    rect(ctx, 5, 24, 8, 4, shorts);
+    rect(ctx, 6, 27, 6, 1, shade(shorts, -0.25));
+    rect(ctx, 10, 28, 2, 2, legs);
+    rect(ctx, 10, 30, 4, 1, shoe);
+    return;
+  }
+  rect(ctx, 4, 24, 8, 4, shorts);
+  for (const x of [5, 9]) {
+    rect(ctx, x, 28, 2, 2, legs);
+    rect(ctx, x, 30, 3, 1, shoe);
+  }
 }
 
 function drawBackpack(ctx: Ctx, color: string, dir: DrawDir, y: number) {
@@ -340,7 +359,7 @@ function drawHead(ctx: Ctx, look: Look, dir: DrawDir, bob: number) {
   if (look.hat) drawHat(ctx, look.hat, dir, y - 2);
 }
 
-function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose: Pose) {
+function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose: Pose, seated: boolean) {
   const facing = dir === "left" ? "right" : dir;
   const bob = pose === "stand" ? 0 : 1;
 
@@ -351,7 +370,12 @@ function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose:
     ctx.scale(-1, 1);
   }
 
-  drawLegs(ctx, look, facing === "right", pose);
+  if (seated) {
+    drawSeatedLegs(ctx, look, facing === "right");
+    ctx.translate(0, SEATED_DROP);
+  } else {
+    drawLegs(ctx, look, facing === "right", pose);
+  }
   if (facing === "up") drawCarriedBoard(ctx, look, facing, bob);
   drawTorso(ctx, look, facing, pose, bob);
   if (facing !== "up") drawCarriedBoard(ctx, look, facing, bob);
@@ -360,13 +384,13 @@ function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose:
 }
 
 /** Columns are stand, stepA and stepB. Rows follow DIRS. */
-export function buildCharacterSheet(look: Look): HTMLCanvasElement {
+export function buildCharacterSheet(look: Look, seated = false): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(CHAR_W * POSES.length, CHAR_H * DIRS.length);
   DIRS.forEach((dir, row) => {
     POSES.forEach((pose, col) => {
       const ox = col * CHAR_W;
       const oy = row * CHAR_H;
-      drawFrame(ctx, ox, oy, look, dir, pose);
+      drawFrame(ctx, ox, oy, look, dir, seated ? "stand" : pose, seated);
       autoOutline(ctx, ox, oy, CHAR_W, CHAR_H, P.outline);
     });
   });
