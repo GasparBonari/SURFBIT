@@ -163,7 +163,7 @@ const def: MapDef = {
       ],
     },
     {
-      type: "npc", id: "leo", x: 34, y: 33, behavior: "routine", name: "Leo",
+      type: "npc", id: "leo", x: 34, y: 33, behavior: "routine", name: "Steve",
       routine: [
         { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10, emote: "exclaim" },
         { x: 23, y: 32, action: "stand", facing: "right", seconds: 7 },
