@@ -63,14 +63,15 @@
     "trashBin": {"frame":{"x":699,"y":448,"w":12,"h":16},"sheet":{"width":12,"height":16}},
     "surfRock": {"frame":{"x":711,"y":448,"w":44,"h":15},"sheet":{"width":22,"height":15}},
     "bush": {"frame":{"x":755,"y":448,"w":16,"h":15},"sheet":{"width":16,"height":15}},
-    "surfToken": {"frame":{"x":771,"y":448,"w":44,"h":11},"sheet":{"width":11,"height":11}},
-    "surfKelp": {"frame":{"x":815,"y":448,"w":48,"h":10},"sheet":{"width":24,"height":10}},
-    "flowers": {"frame":{"x":863,"y":448,"w":16,"h":10},"sheet":{"width":16,"height":10}},
-    "surfBoard": {"frame":{"x":879,"y":448,"w":28,"h":9},"sheet":{"width":28,"height":9}},
-    "gull": {"frame":{"x":907,"y":448,"w":26,"h":8},"sheet":{"width":13,"height":8}},
-    "surfSpray": {"frame":{"x":933,"y":448,"w":36,"h":8},"sheet":{"width":12,"height":8}},
-    "marker": {"frame":{"x":969,"y":448,"w":7,"h":7},"sheet":{"width":7,"height":7}},
-    "shadow": {"frame":{"x":976,"y":448,"w":14,"h":5}},
-    "footprint": {"frame":{"x":990,"y":448,"w":5,"h":4},"sheet":{"width":5,"height":4}}
+    "emote": {"frame":{"x":771,"y":448,"w":66,"h":11},"sheet":{"width":11,"height":11}},
+    "surfToken": {"frame":{"x":837,"y":448,"w":44,"h":11},"sheet":{"width":11,"height":11}},
+    "surfKelp": {"frame":{"x":881,"y":448,"w":48,"h":10},"sheet":{"width":24,"height":10}},
+    "flowers": {"frame":{"x":929,"y":448,"w":16,"h":10},"sheet":{"width":16,"height":10}},
+    "surfBoard": {"frame":{"x":945,"y":448,"w":28,"h":9},"sheet":{"width":28,"height":9}},
+    "gull": {"frame":{"x":973,"y":448,"w":26,"h":8},"sheet":{"width":13,"height":8}},
+    "surfSpray": {"frame":{"x":0,"y":491,"w":36,"h":8},"sheet":{"width":12,"height":8}},
+    "marker": {"frame":{"x":36,"y":491,"w":7,"h":7},"sheet":{"width":7,"height":7}},
+    "shadow": {"frame":{"x":43,"y":491,"w":14,"h":5}},
+    "footprint": {"frame":{"x":57,"y":491,"w":5,"h":4},"sheet":{"width":5,"height":4}}
   }
 }

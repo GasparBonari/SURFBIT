@@ -1,4 +1,5 @@
 import { DIRS, type Look } from "../src/game/art/characters";
+import { EMOTES } from "../src/game/art/emotes";
 import { P } from "../src/game/art/palette";
 import { PROPS, type Tint } from "../src/game/art/props";
 import { LEGEND, TILE, TILE_NAMES, type TileName } from "../src/game/art/tiles";
@@ -81,8 +82,12 @@ function conversations(value: unknown, field: string): ConversationTurn[][] {
   const data = JSON.parse(string(value, field)) as unknown;
   return list(data, field).map((conversation, index) =>
     list(conversation, `${field}[${index}]`).map((turn) => {
-      const { speaker, text } = record(turn, "conversation turn");
-      return { speaker: string(speaker, "turn.speaker"), text: string(text, "turn.text") };
+      const { speaker, text, emote } = record(turn, "conversation turn");
+      return {
+        speaker: string(speaker, "turn.speaker"),
+        text: optional(text, "turn.text", string),
+        emote: optional(emote, "turn.emote", (value, field) => oneOf(value, field, EMOTES)),
+      };
     }),
   );
 }
@@ -123,6 +128,7 @@ function routine(value: unknown, field: string): RoutineStop[] {
       facing: optional(stop.facing, `${field}[${index}].facing`, (value, field) => oneOf(value, field, DIRS)),
       seat: optional(stop.seat, `${field}[${index}].seat`, seat),
       seconds,
+      emote: optional(stop.emote, `${field}[${index}].emote`, (value, field) => oneOf(value, field, EMOTES)),
     };
   });
 }

@@ -107,6 +107,7 @@ src/
 │   ├── systems/              ✅ Player, collision and its unit tests, object placement, ambient animation, interaction
 │   │                         ✅ NPC movement, shared character sprites, and conversations.ts for ambient chatter
 │   │                         ✅ routine.ts NPC routines and pathfinding.ts tile paths, with tests
+│   │                         ✅ emotes.ts emote balloons and reactions.ts glances and passing waves, with tests
 │   │                         ✅ daylight.ts and tests for the town lighting cycle
 │   │                         ✅ surfRide.ts rules and tests, surfView.ts rendering for the surf session
 │   ├── audio.ts              ✅ Web Audio ambience, shop music and UI cues
@@ -215,7 +216,8 @@ export interface MapDef {
   spawns: Record<string, Spawn>;      // "default", "from-boards", "door", …
 }
 
-export interface ConversationTurn { speaker: string; text: string } // speaker is an NPC ID
+// speaker is an NPC ID; a turn has either text or an emote (see art/emotes.ts)
+export interface ConversationTurn { speaker: string; text?: string; emote?: EmoteKind }
 
 export interface Spawn { x: number; y: number; facing: Dir }
 
@@ -255,6 +257,7 @@ export interface RoutineStop {
   facing?: Dir;                                 // required except for "look-around"
   seat?: { x: number; y: number };              // "sit" only, as for seated NPCs
   seconds: number;
+  emote?: EmoteKind;                            // shown 0.5 s after arriving, then every 9 s
 }
 ```
 
@@ -375,7 +378,8 @@ looks and prop tints, then run `npm run check`.
 - **Depth (y-sorting):** buildings, dynamic things and standing props use
   `depth = bottom pixel y`. `flat` props (rugs, towels, flowers) use
   `depth = 1`. `wall` props use `depth = 2`. Shore overlay `0.5`, footprints `3`,
-  gulls `100000`, outdoor lighting `100001`–`100003`, in-world markers `100004`.
+  gulls `100000`, outdoor lighting `100001`–`100003`, in-world markers and
+  NPC emotes `100004`, chatter bubble `100005`.
 - **Interaction point:** center of the first tile row below the footprint,
   aligned with its horizontal center. Building signs use their configured
   door tile center. NPC interaction points follow their sprite, half a tile
@@ -466,6 +470,27 @@ and advances the exchange on the world clock. Reduced motion, open overlays
 and travel hide the chatter. Talk on either participant opens the full
 exchange from the beginning, with the speaker included on each dialog line.
 An NPC with solo `lines` can still open its own dialog when it has no exchange.
+A turn with an `emote` instead of `text` shows that emote above the speaker
+for 1.6 s with no bubble, and the dialog skips it. Each exchange needs at
+least one line of text.
+
+### Emotes and reactions
+
+`Emotes` draws one balloon per NPC from the shared `emote` strip in the town
+atlas (note, ellipsis, exclaim, heart, coffee, wave). Emotes come from routine
+stops, emote turns and passing waves. Each lasts 1.6 s. Emotes are drawn at
+world scale, so they get the camera's integer zoom (at least 2×) like the sprites. An emote is hidden while its NPC has
+the interaction marker or while it would overlap the chatter bubble or marker.
+Open overlays freeze emote timers, and reduced motion removes emotes.
+
+`Reactions` works without Phaser and triggers when someone comes into range.
+An NPC standing around (idle, a wanderer between walks, or a routine NPC at a
+stop that isn't a seat) turns to look at the player who comes within two tiles,
+for 1.4 s, then returns to its previous facing. Each NPC waits 6 s before
+glancing again. When two NPCs come within 1.75 tiles and at least one is
+walking, both wave half the time, and that pair then waits 30 s. Seated NPCs never
+glance. Open overlays and reduced motion pause reactions, and talking to an NPC
+cancels its glance.
 
 The canvas is in the Tab order with a screen-reader description of the controls.
 Tab leaves the canvas for the HUD. Keyboard movement pauses when focus is on

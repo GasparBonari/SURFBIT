@@ -70,7 +70,7 @@ const def: MapDef = {
     {
       type: "npc", id: "teo", x: 7, y: 8, behavior: "routine", name: "Teo",
       routine: [
-        { x: 7, y: 5, action: "browse", facing: "up", seconds: 8 },
+        { x: 7, y: 5, action: "browse", facing: "up", seconds: 8, emote: "heart" },
         { x: 15, y: 12, action: "browse", facing: "up", seconds: 6 },
         { x: 4, y: 9, action: "browse", facing: "up", seconds: 7 },
       ],

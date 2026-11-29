@@ -3,12 +3,15 @@ import type { DialogLine } from "@/state/ui";
 import { drawText, textWidth } from "../art/font";
 import { P } from "../art/palette";
 import { TILE } from "../art/tiles";
+import type { EmoteKind } from "../art/emotes";
 import type { ConversationTurn } from "../maps/types";
 import type { Point } from "./collision";
+import type { Emotes, Rect } from "./emotes";
 import type { Npc } from "./Npc";
 
 const RANGE = 5 * TILE;
 const TURN_MS = 3_200;
+const EMOTE_TURN_MS = 1_600;
 const REST_MS = 9_000;
 const ROW_LENGTH = 24;
 const MAX_ROWS = 3;
@@ -21,9 +24,18 @@ const HEAD_GAP = 1;
 /** Room for the interaction marker when the speaker is the player's target. */
 const MARKER_CLEARANCE = 11;
 
+interface Turn {
+  npc: Npc;
+  text?: string;
+  emote?: EmoteKind;
+  start: number;
+  end: number;
+}
+
 interface Conversation {
   speakers: Npc[];
-  turns: { npc: Npc; text: string }[];
+  turns: Turn[];
+  length: number;
 }
 
 function bubbleRows(text: string): string[] {
@@ -52,20 +64,27 @@ export class Conversations {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private active?: Conversation;
   private elapsed = 0;
-  private displayed?: { turn: Conversation["turns"][number]; tailOffset: number };
+  private displayed?: { turn: Turn; tailOffset: number };
+  private drawn?: { left: number; top: number; width: number };
+  private emoted?: Turn;
 
-  constructor(scene: Phaser.Scene, definitions: ConversationTurn[][], npcs: Npc[]) {
+  constructor(scene: Phaser.Scene, definitions: ConversationTurn[][], npcs: Npc[], private readonly emotes?: Emotes) {
     const byId = new Map(npcs.map((npc) => [npc.definition.id, npc]));
     this.groups = definitions.map((definition) => {
-      const turns = definition.map(({ speaker, text }) => {
+      let start = 0;
+      const turns = definition.map(({ speaker, text, emote }): Turn => {
         const npc = byId.get(speaker);
         if (!npc) throw new Error(`Unknown conversation speaker "${speaker}"`);
-        return { npc, text };
+        const end = start + (text ? TURN_MS : EMOTE_TURN_MS);
+        const turn = { npc, text, emote, start, end };
+        start = end;
+        return turn;
       });
       const speakers = [...new Set(turns.map(({ npc }) => npc))];
-      const dialog = turns.map(({ npc, text }) => ({ speaker: npc.definition.name, text }));
+      // Emote turns only play overhead; the dialog keeps the spoken lines.
+      const dialog = turns.flatMap(({ npc, text }) => text ? [{ speaker: npc.definition.name, text }] : []);
       for (const npc of speakers) this.dialogs.set(npc, dialog);
-      return { speakers, turns };
+      return { speakers, turns, length: start };
     });
     const texture = scene.textures.createCanvas(BUBBLE_KEY, BUBBLE_WIDTH, BUBBLE_HEIGHT);
     if (!texture) throw new Error("Could not create the NPC chatter texture");
@@ -78,6 +97,19 @@ export class Conversations {
     return this.dialogs.get(npc);
   }
 
+  /** World bounds of the visible bubble, tail included. */
+  get bubbleBounds(): Rect | undefined {
+    if (!this.bubble.visible || !this.drawn) return undefined;
+    const { x, y, scaleX: scale } = this.bubble;
+    const { left, top, width } = this.drawn;
+    return {
+      x: x + (left - BUBBLE_WIDTH / 2) * scale,
+      y: y + (top - BUBBLE_HEIGHT) * scale,
+      width: width * scale,
+      height: (BUBBLE_HEIGHT - top) * scale,
+    };
+  }
+
   update(delta: number, player: Point, paused: boolean, target?: Npc) {
     const group = paused ? undefined : this.groups.find(({ speakers }) => speakers.some(({ sprite }) =>
       (sprite.x - player.x) ** 2 + (sprite.y - player.y) ** 2 <= RANGE ** 2,
@@ -85,15 +117,19 @@ export class Conversations {
     if (this.active !== group) {
       this.active = group;
       this.elapsed = 0;
+      this.emoted = undefined;
     }
     if (!group) {
       this.bubble.setVisible(false);
       return;
     }
 
-    const turn = group.turns[Math.floor(this.elapsed / TURN_MS)];
-    this.elapsed = (this.elapsed + delta) % (group.turns.length * TURN_MS + REST_MS);
-    if (!turn) {
+    const at = this.elapsed;
+    const turn = group.turns.find(({ start, end }) => at >= start && at < end);
+    this.elapsed = (this.elapsed + delta) % (group.length + REST_MS);
+    if (turn?.emote && turn !== this.emoted) this.emotes?.show(turn.npc, turn.emote, turn.end - at);
+    this.emoted = turn;
+    if (!turn?.text) {
       this.bubble.setVisible(false);
       return;
     }
@@ -109,7 +145,7 @@ export class Conversations {
     const center = Math.round(Math.max(view.left + margin, Math.min(x, view.right - margin)));
     const tailOffset = Math.round((x - center) / scale);
     if (turn !== this.displayed?.turn || tailOffset !== this.displayed.tailOffset) {
-      this.drawBubble(turn.text, tailOffset);
+      this.drawn = this.drawBubble(turn.text, tailOffset);
       this.displayed = { turn, tailOffset };
     }
     const lift = turn.npc === target ? MARKER_CLEARANCE : -HEAD_GAP;
@@ -141,5 +177,6 @@ export class Conversations {
     ctx.fillRect(tail - 2, bottom - 1, 4, 2);
     rows.forEach((row, index) => drawText(ctx, row, left + 4, top + 3 + index * 7, P.navyDark));
     this.texture.refresh();
+    return { left, top, width };
   }
 }

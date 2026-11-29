@@ -71,7 +71,7 @@ const def: MapDef = {
       type: "npc", id: "jo", x: 16, y: 8, behavior: "routine", name: "Jo",
       routine: [
         { x: 17, y: 7, action: "browse", facing: "up", seconds: 7 },
-        { x: 13, y: 4, action: "stand", facing: "up", seconds: 4 },
+        { x: 13, y: 4, action: "stand", facing: "up", seconds: 4, emote: "note" },
         { x: 13, y: 12, action: "browse", facing: "up", seconds: 7 },
         { x: 4, y: 12, action: "browse", facing: "up", seconds: 7 },
       ],

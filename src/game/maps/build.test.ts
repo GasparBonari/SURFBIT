@@ -4,7 +4,7 @@ import { P } from "../art/palette";
 import { planterTile, T } from "../art/tiles";
 import { buildBlocked, buildGround, validateMap } from "./build";
 import { MAPS } from "./index";
-import type { MapDef, MapObject, RoutineStop } from "./types";
+import type { ConversationTurn, MapDef, MapObject, RoutineStop } from "./types";
 
 function makeMap(overrides: Partial<MapDef>): MapDef {
   return {
@@ -220,6 +220,28 @@ describe("validateMap", () => {
         objects: [walker([look, { ...look, x: 4, y: 1 }])].map((npc) => ({ ...npc, y: 1 })),
       });
       expect(() => validateMap(map)).toThrow("stop 2 cannot be reached from home");
+    });
+  });
+
+  describe("conversations", () => {
+    const chat = (turns: ConversationTurn[]) => makeMap({
+      objects: (["a", "b"] as const).map((id, x): MapObject => ({
+        type: "npc", id, x, y: 0, look: PLAYER_LOOK, behavior: "idle", name: id,
+      })),
+      conversations: [turns],
+    });
+
+    it("accepts emote turns alongside lines", () => {
+      expect(() => validateMap(chat([{ speaker: "a", text: "Hi" }, { speaker: "b", emote: "wave" }]))).not.toThrow();
+    });
+
+    it.each([
+      { turns: [{ speaker: "a", text: "Hi", emote: "wave" as const }, { speaker: "b", text: "Hey" }], error: "either text or an emote" },
+      { turns: [{ speaker: "a" }, { speaker: "b", text: "Hey" }], error: "either text or an emote" },
+      { turns: [{ speaker: "a", emote: "heart" as const }, { speaker: "b", emote: "wave" as const }], error: "at least one line of text" },
+      { turns: [{ speaker: "a", text: " " }, { speaker: "b", text: "Hey" }], error: "nonempty turns" },
+    ])("rejects $error", ({ turns, error }) => {
+      expect(() => validateMap(chat(turns))).toThrow(error);
     });
   });
 });

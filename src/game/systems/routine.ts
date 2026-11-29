@@ -1,4 +1,5 @@
 import type { Dir } from "../art/characters";
+import type { EmoteKind } from "../art/emotes";
 import type { RoutineStop } from "../maps/types";
 import type { BlockedGrid, Point } from "./collision";
 import { findPath, isOpen, neighbours, tileCenter, tileOf, type Tile } from "./pathfinding";
@@ -6,6 +7,9 @@ import { findPath, isOpen, neighbours, tileCenter, tileOf, type Tile } from "./p
 export const ROUTINE_SPEED = 28;
 /** How long a blocked walker waits before moving on to its next stop. */
 export const GIVE_UP_MS = 2_500;
+/** A stop's emote follows arrival by a beat, then repeats while the NPC stays. */
+const EMOTE_DELAY_MS = 500;
+const EMOTE_REPEAT_MS = 9_000;
 /** Pixels a browser shuffles along a display. */
 const SHUFFLE = 6;
 const SIDES: Record<Dir, readonly [Dir, Dir]> = {
@@ -23,6 +27,7 @@ export interface RoutineBody {
   sit(seat: Point, facing: Dir): void;
   rise(point: Point): void;
   place(point: Point): void;
+  emote(kind: EmoteKind): void;
 }
 
 /** Tiles a character may end its walk on for this stop. */
@@ -50,12 +55,22 @@ export class Routine {
   private cueMs = 0;
   private cue = 0;
   private glance?: Dir;
+  private emoteMs = 0;
   private seatedFrom?: Point;
 
   constructor(private readonly stops: readonly RoutineStop[], private readonly random: () => number = Math.random) {}
 
   get seated(): boolean {
     return this.seatedFrom !== undefined;
+  }
+
+  get walking(): boolean {
+    return this.index >= 0 && !this.arrived;
+  }
+
+  /** Standing at a stop, where turning to look at someone doesn't break a pose. */
+  get settled(): boolean {
+    return this.arrived && !this.seated;
   }
 
   update(delta: number, body: RoutineBody, blocked: BlockedGrid) {
@@ -122,6 +137,7 @@ export class Routine {
     this.cue = 0;
     this.cueMs = this.cueDelay(stop);
     this.glance = undefined;
+    this.emoteMs = EMOTE_DELAY_MS;
     if (stop.action === "sit" && stop.facing) {
       const seat = seatPoint(stop);
       // Someone else took the seat: skip it.
@@ -148,6 +164,13 @@ export class Routine {
 
   private act(delta: number, body: RoutineBody) {
     const stop = this.stops[this.index];
+    if (stop.emote) {
+      this.emoteMs -= delta;
+      if (this.emoteMs <= 0) {
+        body.emote(stop.emote);
+        this.emoteMs = EMOTE_REPEAT_MS;
+      }
+    }
     if (stop.action === "sit") return;
     if (stop.action === "stand") {
       if (stop.facing) body.face(stop.facing);

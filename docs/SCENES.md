@@ -107,14 +107,14 @@ bench glow warm.
 
 | NPC | Behavior | Look |
 |---|---|---|
-| Tali | Chats with Rui by the plaza inlay | Red tee, straw hat. Points to Boards and Goods. |
+| Tali | Chats with Rui by the plaza inlay and waves at the end | Red tee, straw hat. Points to Boards and Goods. |
 | Rui | Chats with Tali by the plaza inlay | Yellow tee, backward cap. Points to the beach stairs. |
 | Bea | routine: watches the water's edge, sits on the beach bench, returns home | Teal tee, bucket hat. Gives a tide tip. |
 | Imani | idle on the beach by the Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
 | Surfer carrying a board (Leo) | routine: watches the shoreline, stands by the boards in the sand, looks around at home | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
 | Shopper (Sol) | routine: Gear window, browses the surf rack, sits on the plaza bench | Blue tee |
 | Shopper (Nico) | routine: Wear window, reads the notice board, sits on the plaza bench, looks around the plaza | Light-blue tee |
-| Luz and Ivo | Sit across from each other at the western table on the Beach Club deck | Coral and sky tees. Chat over coffee after a surf. |
+| Luz and Ivo | Sit across from each other at the western table on the Beach Club deck | Coral and sky tees. Chat over coffee after a surf, opening with a coffee emote and ending with a heart. |
 
 ---
 

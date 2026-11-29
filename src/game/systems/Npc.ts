@@ -1,10 +1,12 @@
 import type Phaser from "phaser";
 import { CHAR_H, SEATED_DROP, type Dir } from "../art/characters";
+import type { EmoteKind } from "../art/emotes";
 import { TILE } from "../art/tiles";
 import type { MapKey, MapObject } from "../maps/types";
 import { npcSeatedTextureKey, npcTextureKey, requireTexture } from "../textures";
 import { Character } from "./character";
 import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
+import type { Reactor } from "./reactions";
 import { Routine, type RoutineBody } from "./routine";
 
 type NpcDefinition = Extract<MapObject, { type: "npc" }>;
@@ -13,8 +15,9 @@ const WANDER_SPEED = 28;
 const HOME_RADIUS = 3 * TILE;
 const VECTORS = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] } as const;
 const DIRECTIONS = Object.values(VECTORS);
+const GLANCE_MS = 1_400;
 
-export class Npc extends Character {
+export class Npc extends Character implements Reactor {
   private readonly home: Point;
   private readonly standingSheet: string;
   private readonly seatedSheet?: string;
@@ -23,8 +26,14 @@ export class Npc extends Character {
   private pauseMs = 0;
   private blocked: BlockedGrid = [];
   private obstacles: readonly Point[] = [];
+  private glance?: { target: Point; remainingMs: number; restore: Dir };
 
-  constructor(scene: Phaser.Scene, map: MapKey, readonly definition: NpcDefinition) {
+  constructor(
+    scene: Phaser.Scene,
+    map: MapKey,
+    readonly definition: NpcDefinition,
+    private readonly onEmote: (npc: Npc, kind: EmoteKind) => void = () => undefined,
+  ) {
     const { id, x, y, seat, routine } = definition;
     const home = { x: (x + 0.5) * TILE + (seat?.x ?? 0), y: (y + 0.5) * TILE + (seat?.y ?? 0) };
     const standingSheet = requireTexture(scene, npcTextureKey(map, id));
@@ -48,13 +57,42 @@ export class Npc extends Character {
     return this.sprite.y - CHAR_H + (this.seated ? SEATED_DROP : 0);
   }
 
+  get walking(): boolean {
+    return this.routine ? this.routine.walking : this.destination !== undefined;
+  }
+
+  /** Standing around rather than walking or seated. */
+  get canGlance(): boolean {
+    if (this.seated) return false;
+    if (this.routine) return this.routine.settled;
+    return this.destination === undefined;
+  }
+
+  glanceAt(target: Point) {
+    if (!this.canGlance) return;
+    this.glance = { target, remainingMs: GLANCE_MS, restore: this.glance?.restore ?? this.direction };
+  }
+
   turnToward(player: Point) {
+    this.glance = undefined;
     if (this.seated) return;
     this.face(player.x - this.sprite.x, player.y - this.sprite.y);
     this.pause(false);
   }
 
   update(delta: number, blocked: BlockedGrid, obstacles: readonly Point[], paused: boolean, reduced: boolean) {
+    if (this.glance && !paused) {
+      const { target, restore } = this.glance;
+      this.glance.remainingMs -= delta;
+      if (!reduced && this.glance.remainingMs > 0) {
+        this.face(target.x - this.sprite.x, target.y - this.sprite.y);
+        this.stand();
+        return;
+      }
+      this.glance = undefined;
+      this.facing = restore;
+      this.stand();
+    }
     if (this.routine) {
       this.blocked = blocked;
       this.obstacles = obstacles;
@@ -143,6 +181,7 @@ export class Npc extends Character {
       this.place(x, y);
     },
     place: ({ x, y }) => this.place(x, y),
+    emote: (kind) => this.onEmote(this, kind),
   };
 
   private pause(lookAtDisplay = true) {

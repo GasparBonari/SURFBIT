@@ -1,4 +1,5 @@
 import type { Dir, Look } from "../art/characters";
+import type { EmoteKind } from "../art/emotes";
 import type { PROPS, Tint } from "../art/props";
 
 export type MapKey = "town" | "boards" | "wear" | "gear" | "goods" | "workshop" | "beach-club";
@@ -22,9 +23,11 @@ export interface MapDef {
   spawns: Record<string, Spawn>;
 }
 
+/** A turn either says a line in the chatter bubble or shows an emote, never both. */
 export interface ConversationTurn {
   speaker: string;
-  text: string;
+  text?: string;
+  emote?: EmoteKind;
 }
 
 export type RoutineAction = "stand" | "browse" | "look-around" | "sit";
@@ -39,6 +42,8 @@ export interface RoutineStop {
   /** `sit` only: pixel offset from the furniture tile center to the seated feet. */
   seat?: { x: number; y: number };
   seconds: number;
+  /** Shown shortly after arriving, then every few seconds while there. */
+  emote?: EmoteKind;
 }
 
 export interface Spawn {

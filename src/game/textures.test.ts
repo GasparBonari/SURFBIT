@@ -69,7 +69,7 @@ it("ships all art required by each map at the point of entry", async () => {
       }
     }
     const localKeys = map === "town"
-      ? [...used, "player", "shadow", "gull", "footprint", "marker", ...Object.keys(SURF_SPRITES)]
+      ? [...used, "player", "shadow", "gull", "footprint", "marker", "emote", ...Object.keys(SURF_SPRITES)]
       : [...used].filter((key) => !Object.hasOwn(town, key));
     expect(Object.keys(atlas).sort(), map).toEqual(localKeys.sort());
   }

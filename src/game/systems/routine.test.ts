@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Dir } from "../art/characters";
+import type { EmoteKind } from "../art/emotes";
 import { TILE } from "../art/tiles";
 import type { RoutineStop } from "../maps/types";
 import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
@@ -15,6 +16,7 @@ class FakeBody implements RoutineBody {
   facing: Dir = "down";
   seatedAt?: Point;
   roseAt?: Point;
+  emotes: EmoteKind[] = [];
   obstacles: Point[] = [];
 
   constructor(private readonly blocked: BlockedGrid, tile: { x: number; y: number }) {
@@ -53,6 +55,10 @@ class FakeBody implements RoutineBody {
 
   place(point: Point) {
     this.position = point;
+  }
+
+  emote(kind: EmoteKind) {
+    this.emotes.push(kind);
   }
 }
 
@@ -190,6 +196,25 @@ describe("Routine", () => {
       seen.add(body.facing);
     }
     expect(seen).toEqual(new Set(["right", "down"]));
+  });
+
+  it("shows a stop's emote after arriving and repeats it while staying", () => {
+    const stops: RoutineStop[] = [
+      { x: 1, y: 0, action: "sit", facing: "down", seat: { x: 0, y: 8 }, seconds: 12, emote: "coffee" },
+      { x: 5, y: 3, action: "stand", facing: "down", seconds: 1 },
+    ];
+    const tables = grid(["......", ".#....", "......", "......"]);
+    const body = new FakeBody(tables, { x: 1, y: 0 });
+    const routine = new Routine([{ ...stops[0], y: 1 }, stops[1]], () => 0.5);
+    run(routine, body, tables, 300);
+    expect(routine.seated).toBe(true);
+    expect(body.emotes).toEqual([]);
+    run(routine, body, tables, 400);
+    expect(body.emotes).toEqual(["coffee"]);
+    run(routine, body, tables, 9_000);
+    expect(body.emotes).toEqual(["coffee", "coffee"]);
+    expect(routine.walking).toBe(false);
+    expect(routine.settled).toBe(false);
   });
 
   it("settles a walk in one jump for reduced motion", () => {

@@ -196,9 +196,13 @@ export function validateMap(def: MapDef): void {
   const conversationSpeakers = new Set<string>();
   for (const conversation of def.conversations ?? []) {
     const speakers = new Set(conversation.map(({ speaker }) => speaker));
-    if (speakers.size < 2 || conversation.some(({ text }) => !text.trim())) {
+    if (speakers.size < 2 || conversation.some(({ text }) => text !== undefined && !text.trim())) {
       throw new Error(`${map} conversations need at least two speakers and nonempty turns`);
     }
+    if (conversation.some(({ text, emote }) => (text === undefined) === (emote === undefined))) {
+      throw new Error(`${map} conversation turns need either text or an emote`);
+    }
+    if (!conversation.some(({ text }) => text)) throw new Error(`${map} conversations need at least one line of text`);
     for (const speaker of speakers) {
       if (!npcIds.has(speaker)) throw new Error(`${map} has unknown conversation speaker "${speaker}"`);
       if (conversationSpeakers.has(speaker)) throw new Error(`${map} NPC "${speaker}" has multiple conversations`);

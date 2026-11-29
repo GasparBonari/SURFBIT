@@ -51,7 +51,7 @@ const def: MapDef = {
     {
       type: "npc", id: "finn", x: 11, y: 6, behavior: "routine", name: "Finn",
       routine: [
-        { x: 10, y: 6, action: "sit", facing: "left", seat: { x: 3, y: 8 }, seconds: 14 },
+        { x: 10, y: 6, action: "sit", facing: "left", seat: { x: 3, y: 8 }, seconds: 14, emote: "coffee" },
         { x: 12, y: 5, action: "browse", facing: "up", seconds: 6 },
         { x: 15, y: 9, action: "browse", facing: "up", seconds: 6 },
         { x: 7, y: 5, action: "stand", facing: "up", seconds: 5 },

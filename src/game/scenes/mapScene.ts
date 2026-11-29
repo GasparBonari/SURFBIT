@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { prefersReducedMotion, useSettings } from "@/state/settings";
 import { isOverlayOpen, useUI } from "@/state/ui";
 import { reportClientError } from "@/telemetry/client";
+import type { EmoteKind } from "../art/emotes";
 import { P } from "../art/palette";
 import { TILE } from "../art/tiles";
 import { gameEvents, type Ambience, type SurfAction } from "../bridge";
@@ -12,9 +13,11 @@ import { Ambient } from "../systems/ambient";
 import type { BlockedGrid } from "../systems/collision";
 import { Conversations } from "../systems/conversations";
 import { Daylight } from "../systems/daylight";
+import { Emotes } from "../systems/emotes";
 import { Interactions, WORLD_INTERACTION } from "../systems/interaction";
 import { Npc } from "../systems/Npc";
 import { Player } from "../systems/Player";
+import { Reactions } from "../systems/reactions";
 import { spawnObjects } from "../systems/objects";
 import { loadMapAtlas, TILESET_KEY } from "../textures";
 import { SURF_SCENE_KEY, type WorldClock } from "./keys";
@@ -56,6 +59,8 @@ export function createMapScene(
     private worldElapsed = 0;
     private interactions?: Interactions;
     private conversations?: Conversations;
+    private emotes?: Emotes;
+    private reactions?: Reactions<Npc>;
     private transitioning = false;
     private readonly loadedAtlases = new Set<MapKey>(["town"]);
 
@@ -85,6 +90,9 @@ export function createMapScene(
         this.interactions = undefined;
         this.conversations?.destroy();
         this.conversations = undefined;
+        this.emotes?.destroy();
+        this.emotes = undefined;
+        this.reactions = undefined;
         const ui = useUI.getState();
         ui.setWorldReady(false);
         if (ui.dialog || ui.product) ui.closeAll();
@@ -125,8 +133,12 @@ export function createMapScene(
         stopAppearance = useSettings.subscribe(({ appearance }, previous) => {
           if (appearance !== previous.appearance) player.setAppearance(appearance);
         });
-        this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object)] : []);
-        if (def.conversations?.length) this.conversations = new Conversations(this, def.conversations, this.npcs);
+        const emotes = new Emotes(this);
+        this.emotes = emotes;
+        const showEmote = (npc: Npc, kind: EmoteKind) => emotes.show(npc, kind);
+        this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object, showEmote)] : []);
+        this.reactions = new Reactions(this.npcs, showEmote);
+        if (def.conversations?.length) this.conversations = new Conversations(this, def.conversations, this.npcs, emotes);
         const talkingNpcs = this.npcs.filter((npc) => npc.definition.lines?.length || this.conversations?.dialogFor(npc));
         this.interactions = new Interactions(this, def.objects, talkingNpcs);
         this.ambient = new Ambient(this, def, ground, animated, player.sprite);
@@ -293,11 +305,18 @@ export function createMapScene(
           const obstacles = [this.player.sprite, ...npcSprites.filter((sprite) => sprite !== npc.sprite)];
           npc.update(delta, this.blocked, obstacles, overlayOpen, reduced);
         }
+        if (!overlayOpen && !reduced) this.reactions?.update(delta, this.player.sprite);
         this.interactions?.update(time, this.player.sprite, this.player.direction);
       }
       this.conversations?.update(
         delta, this.player.sprite, this.transitioning || overlayOpen || reduced, this.interactions?.targetNpc,
       );
+      this.emotes?.update(delta, {
+        reduced,
+        paused: this.transitioning || overlayOpen,
+        target: this.interactions?.targetNpc,
+        avoid: [this.conversations?.bubbleBounds, this.interactions?.markerBounds],
+      });
       this.ambient?.update(delta, this.player.sprite);
       this.daylight?.update(this.worldElapsed, useSettings.getState().townLighting, reduced);
     }

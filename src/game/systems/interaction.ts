@@ -7,6 +7,7 @@ import { TILE } from "../art/tiles";
 import { gameEvents } from "../bridge";
 import { getFootprint } from "../maps/build";
 import type { Interaction, MapObject } from "../maps/types";
+import type { Rect } from "./emotes";
 import type { Npc } from "./Npc";
 
 export const WORLD_INTERACTION = "world-interaction";
@@ -128,6 +129,13 @@ export class Interactions {
       if (npc) this.marker.setPosition(npc.sprite.x, npc.headY - 3 + bob);
       else this.marker.setPosition(this.current.x, this.current.markerY - 3 + bob);
     }
+  }
+
+  /** World bounds of the visible marker across its whole bob. */
+  get markerBounds(): Rect | undefined {
+    if (!this.marker.visible) return undefined;
+    const { x, y, width, height } = this.marker;
+    return { x: x - width / 2, y: y - height - 2, width, height: height + 4 };
   }
 
   /** The NPC the marker is on, if any. */

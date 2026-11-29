@@ -147,7 +147,7 @@ const def: MapDef = {
     {
       type: "npc", id: "bea", x: 8, y: 31, behavior: "routine", name: "Bea",
       routine: [
-        { x: 27, y: 41, action: "look-around", facing: "right", seconds: 9 },
+        { x: 27, y: 41, action: "look-around", facing: "right", seconds: 9, emote: "heart" },
         { x: 15, y: 29, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12 },
         { x: 8, y: 31, action: "stand", facing: "down", seconds: 6 },
       ],
@@ -165,7 +165,7 @@ const def: MapDef = {
     {
       type: "npc", id: "leo", x: 34, y: 33, behavior: "routine", name: "Leo",
       routine: [
-        { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10 },
+        { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10, emote: "exclaim" },
         { x: 23, y: 32, action: "stand", facing: "right", seconds: 7 },
         { x: 34, y: 33, action: "look-around", facing: "down", seconds: 6 },
       ],
@@ -180,7 +180,7 @@ const def: MapDef = {
       routine: [
         { x: 45, y: 12, action: "stand", facing: "up", seconds: 6 },
         { x: 48, y: 13, action: "browse", facing: "up", seconds: 8 },
-        { x: 34, y: 23, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12 },
+        { x: 34, y: 23, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12, emote: "note" },
       ],
       look: { skin: P.skin1, hair: P.sunDark, hairStyle: "ponytail", shirt: P.flagBlue, shorts: P.cream, hat: { style: "cap", color: P.cream, brim: P.navy } },
       lines: ["Gear has fresh wax and leashes. I always forget a leash."],
@@ -189,7 +189,7 @@ const def: MapDef = {
       type: "npc", id: "nico", x: 13, y: 24, behavior: "routine", name: "Nico",
       routine: [
         { x: 8, y: 23, action: "stand", facing: "up", seconds: 6 },
-        { x: 16, y: 22, action: "stand", facing: "up", seconds: 5 },
+        { x: 16, y: 22, action: "stand", facing: "up", seconds: 5, emote: "ellipsis" },
         { x: 24, y: 24, action: "sit", facing: "down", seat: { x: 0, y: 8 }, seconds: 12 },
         { x: 19, y: 20, action: "look-around", facing: "down", seconds: 5 },
       ],
@@ -263,12 +263,15 @@ const def: MapDef = {
       { speaker: "rui", text: "I'll meet you on the sand by the south stairs." },
       { speaker: "tali", text: "I'll grab a towel at Goods. Look for the red roof." },
       { speaker: "rui", text: "Save me a spot while I check the tide." },
+      { speaker: "tali", emote: "wave" },
     ],
     [
+      { speaker: "ivo", emote: "coffee" },
       { speaker: "luz", text: "Coffee tastes better after a surf." },
       { speaker: "ivo", text: "Especially with that view." },
       { speaker: "luz", text: "Dawn patrol again tomorrow?" },
       { speaker: "ivo", text: "Same table afterwards?" },
+      { speaker: "luz", emote: "heart" },
     ],
   ],
   spawns: {

@@ -340,7 +340,7 @@ traditional shop", so record this as a decision.
     product displays and signs remain reachable. Compare town and shop
     screenshots with the references.
 
-- [ ] **7.7 Emotes and glances**
+- [x] **7.7 Emotes and glances**
   - Do: add small pixel emote bubbles (note, ellipsis, exclamation, heart,
     coffee, wave) that routine stops and conversations can show above an
     NPC. Idle and browsing NPCs glance at the player when the player walks
@@ -444,3 +444,4 @@ traditional shop", so record this as a decision.
 - 2026-11-29 — Step 7.5 complete. Turned the boards in the beach sand into a surf session with a peeling wave, a pocket bonus, tokens, rocks and kelp, and a saved best score. Verified keyboard and touch starts, steering, ending, replays and returns, pausing for overlays, night lighting and reduced motion in Chromium.
 - 2026-11-29 — Step 7.3 follow-up. Enlarged overhead speech bubbles by raising their screen-scale cap to 3× and adding a pixel of padding around the text. Seated the bubble just above the speaker's hair, lifting it only while the interaction marker is on that speaker. Checked the plaza at 2× and the Beach Club deck at 3× zoom in Chromium.
 - 2026-11-29 — Step 7.6 complete. Added map-authored NPC routines with stand, browse, look-around and sit stops, tile pathfinding, and validation for blocked, spawn and unreachable stops. Bea, Leo, Sol and Nico now move around town, and Teo, Jo, Eli and Finn make loops in their shops. Queued steps 7.7–7.10 for emotes, day and night schedules, surf life and town jobs. Checked the plaza, beach and Beach Club in Chromium.
+- 2026-11-29 — Step 7.7 complete. Added pixel emote balloons (note, ellipsis, exclaim, heart, coffee, wave) for routine stops and emote-only conversation turns. Idle and browsing NPCs now glance at a player who walks up, and NPCs passing each other sometimes trade a wave. Emotes hide under the chatter bubble and interaction marker and stop under reduced motion. Checked the plaza exchange and glances in Chromium.
