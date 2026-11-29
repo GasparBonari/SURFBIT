@@ -322,6 +322,63 @@ traditional shop", so record this as a decision.
     removes spray, shimmer, shake and fades but keeps the game playable.
     Compare the wave's water and foam colors with `beach-town.webp`.
 
+- [x] **7.6 NPC routines**
+  - Do: let a map give an NPC a looping `routine` of stops instead of an
+    idle or wander behavior. Each stop names a tile, an action and a
+    duration. Actions are `stand` (hold a facing), `browse` (face a display
+    and shuffle along it), `look-around` (glance between directions) and
+    `sit` (take a seat on furniture with the seated sprite). NPCs walk
+    between stops along tile paths around solids, wait or move on when
+    someone blocks them, and pause while an overlay or dialog is open.
+    Give the town's wanderers and one shopper in each shop that has
+    shoppers a routine.
+  - Accept: map validation rejects stops that are out of bounds, blocked,
+    on a spawn, or unreachable from home, and sit stops without free
+    furniture to sit on. Routine NPCs never walk through solids, the player
+    or other NPCs, and they can still be talked to while walking, browsing
+    or seated. Reduced motion keeps every NPC still at a valid spot. Doors,
+    product displays and signs remain reachable. Compare town and shop
+    screenshots with the references.
+
+- [ ] **7.7 Emotes and glances**
+  - Do: add small pixel emote bubbles (note, ellipsis, exclamation, heart,
+    coffee, wave) that routine stops and conversations can show above an
+    NPC. Idle and browsing NPCs glance at the player when the player walks
+    close, then turn back. Two NPCs passing each other may trade a wave.
+  - Accept: emotes stay readable at every zoom, never cover the interaction
+    marker or chatter bubble, and stop under reduced motion. Glances never
+    interrupt a seated pose or an open dialog.
+
+- [ ] **7.8 Day and night schedules**
+  - Do: let routine stops and conversations name the times of day they
+    run (`dawn`, `day`, `dusk`, `night`) using the town lighting cycle.
+    Joggers and early surfers in the morning, busy shopfronts at midday,
+    townsfolk on the shore at sunset, and most people heading home through
+    a door at night. Fixed Day or Night lighting picks the matching schedule.
+  - Accept: NPCs switch schedules by walking, never by popping in place
+    within view. Every shopkeeper stays at the counter at all times, and
+    every map still has someone to talk to at night.
+
+- [ ] **7.9 Surf life on the beach**
+  - Do: a surfer carries a board into the water, rides small waves
+    beyond the break and comes back. Another kneels to wax a board in the
+    sand. At night a bonfire with a guitar player gathers a few
+    townsfolk. After a surf session, a nearby NPC remarks on the score.
+  - Accept: the beach loop works with the existing shore and water art,
+    the bonfire glows with the night lighting, and the score remark uses
+    the saved result without blocking the return to the beach. Compare
+    the beach at day and night with `beach-town.webp`.
+
+- [ ] **7.10 Town jobs and street life**
+  - Do: shopkeepers sweep the doorway, restock a display or flip the door
+    sign at closing. Beach Club staff carry trays and wipe tables after
+    guests leave. A lifeguard watches from the tower. Shoppers leave stores
+    carrying a bag. Add one moving extra, such as a dog chasing a ball or a
+    skater crossing the main street.
+  - Accept: every job comes from map data on top of routines. No job blocks
+    a door, display or sign, and reduced motion keeps everything still.
+    Compare town and shop screenshots with the references.
+
 ---
 
 ## Changelog
@@ -386,3 +443,4 @@ traditional shop", so record this as a decision.
 - 2026-11-29 — Step 7.4 complete. Opened a live surfboard configurator from the Workshop chalkboard, with shape, dimensions, color, artwork and draft reset. Verified keyboard, touch and shop travel in Chromium and compared the room with the Workshop brief and Boards reference.
 - 2026-11-29 — Step 7.5 complete. Turned the boards in the beach sand into a surf session with a peeling wave, a pocket bonus, tokens, rocks and kelp, and a saved best score. Verified keyboard and touch starts, steering, ending, replays and returns, pausing for overlays, night lighting and reduced motion in Chromium.
 - 2026-11-29 — Step 7.3 follow-up. Enlarged overhead speech bubbles by raising their screen-scale cap to 3× and adding a pixel of padding around the text. Seated the bubble just above the speaker's hair, lifting it only while the interaction marker is on that speaker. Checked the plaza at 2× and the Beach Club deck at 3× zoom in Chromium.
+- 2026-11-29 — Step 7.6 complete. Added map-authored NPC routines with stand, browse, look-around and sit stops, tile pathfinding, and validation for blocked, spawn and unreachable stops. Bea, Leo, Sol and Nico now move around town, and Teo, Jo, Eli and Finn make loops in their shops. Queued steps 7.7–7.10 for emotes, day and night schedules, surf life and town jobs. Checked the plaza, beach and Beach Club in Chromium.

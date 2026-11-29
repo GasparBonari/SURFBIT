@@ -34,9 +34,19 @@ export class Character {
       : (dy < 0 ? "up" : "down");
   }
 
-  protected walk(x: number, y: number, animationRate = 1) {
+  protected place(x: number, y: number) {
     this.shadow.setPosition(x, y).setDepth(y);
     this.sprite.setPosition(x, y).setDepth(y);
+  }
+
+  /** Swaps to another sheet with the same frame layout, such as a seated one. */
+  protected useSheet(texture: string) {
+    this.sprite.stop();
+    this.sprite.setTexture(texture, DIRS.indexOf(this.facing) * 3);
+  }
+
+  protected walk(x: number, y: number, animationRate = 1) {
+    this.place(x, y);
     this.sprite.play(`${this.texture}-walk-${this.facing}`, true);
     this.sprite.anims.timeScale = animationRate;
   }

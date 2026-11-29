@@ -49,7 +49,13 @@ const def: MapDef = {
       look: { skin: P.skin3, hair: P.ink, hairStyle: "curly", shirt: P.teal, shorts: P.cream },
     },
     {
-      type: "npc", id: "finn", x: 11, y: 6, behavior: "wander", facing: "left", name: "Finn",
+      type: "npc", id: "finn", x: 11, y: 6, behavior: "routine", name: "Finn",
+      routine: [
+        { x: 10, y: 6, action: "sit", facing: "left", seat: { x: 3, y: 8 }, seconds: 14 },
+        { x: 12, y: 5, action: "browse", facing: "up", seconds: 6 },
+        { x: 15, y: 9, action: "browse", facing: "up", seconds: 6 },
+        { x: 7, y: 5, action: "stand", facing: "up", seconds: 5 },
+      ],
       look: { skin: P.skin1, hair: P.woodDark, hairStyle: "short", shirt: P.hibiscus, shorts: P.navy },
     },
     {

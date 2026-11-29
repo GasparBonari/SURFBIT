@@ -6,7 +6,7 @@ import { SURF_SPRITES, type SurfSprite } from "./art/surf";
 import { TILE, TILE_NAMES } from "./art/tiles";
 import { MAPS } from "./maps";
 import type { MapKey } from "./maps/types";
-import { buildingLightTextureKey, buildingTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "./textures";
+import { buildingLightTextureKey, buildingTextureKey, npcSeatedTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "./textures";
 
 function pngSize(name: string) {
   const png = readFileSync(new URL(`../../public/assets/world/${name}.png`, import.meta.url));
@@ -55,9 +55,12 @@ it("ships all art required by each map at the point of entry", async () => {
           expect(frames[light], light).toMatchObject(dimensions);
         }
       } else if (object.type === "npc") {
-        const key = npcTextureKey(map, object.id);
-        used.add(key);
-        expect(frames[key], key).toMatchObject(character);
+        const keys = [npcTextureKey(map, object.id)];
+        if (object.routine?.some(({ action }) => action === "sit")) keys.push(npcSeatedTextureKey(map, object.id));
+        for (const key of keys) {
+          used.add(key);
+          expect(frames[key], key).toMatchObject(character);
+        }
       } else {
         const key = propTextureKey(object.prop, object.tint);
         used.add(key);

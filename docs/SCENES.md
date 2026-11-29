@@ -109,11 +109,11 @@ bench glow warm.
 |---|---|---|
 | Tali | Chats with Rui by the plaza inlay | Red tee, straw hat. Points to Boards and Goods. |
 | Rui | Chats with Tali by the plaza inlay | Yellow tee, backward cap. Points to the beach stairs. |
-| Bea | wander along the beach | Teal tee, bucket hat. Gives a tide tip. |
+| Bea | routine: watches the water's edge, sits on the beach bench, returns home | Teal tee, bucket hat. Gives a tide tip. |
 | Imani | idle on the beach by the Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
-| Surfer carrying a board | wander along the beach | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
-| Shopper | wander near Gear | Blue tee |
-| Shopper | wander near Wear | Light-blue tee |
+| Surfer carrying a board (Leo) | routine: watches the shoreline, stands by the boards in the sand, looks around at home | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
+| Shopper (Sol) | routine: Gear window, browses the surf rack, sits on the plaza bench | Blue tee |
+| Shopper (Nico) | routine: Wear window, reads the notice board, sits on the plaza bench, looks around the plaza | Light-blue tee |
 | Luz and Ivo | Sit across from each other at the western table on the Beach Club deck | Coral and sky tees. Chat over coffee after a surf. |
 
 ---
@@ -163,7 +163,8 @@ entrance, wave-logo mats (center + entrance).
 Shopkeeper: bearded man, white cap with wave mark, white SURFBIT tee
 (`idle`, behind the counter).
 
-Mina and Teo browse the center-left board rack and walk around nearby.
+Mina browses the center-left board rack and walks around nearby. Teo makes a
+loop: the board display, the fin table and the board rack.
 
 ---
 
@@ -211,7 +212,8 @@ rack uses `narrowRug`), log posts at the entrance.
 
 Shopkeeper: curly-haired woman, white cap, cream tee (`idle`, behind the counter).
 
-Ada and Jo browse the hoodie rack and walk around nearby.
+Ada browses the hoodie rack and walks around nearby. Jo makes a loop: the swim
+rack, the wall mirror, the cap table and the tee table.
 
 The Wave Trucker Cap is displayed for sale at Goods (§8).
 
@@ -434,7 +436,8 @@ its fronds clear of the pouf.
 cream wave mark, cream shorts, cream bucket hat. Lani points shoppers to the
 caps by the window and the stickers by the door.
 
-Ines and Eli browse the wave tees and walk around the display table.
+Ines browses the wave tees and walks around the display table. Eli makes a
+loop: the bottle fridge, the sticker rack, the cap shelf and the mirror.
 
 ---
 
@@ -611,7 +614,8 @@ accent, hibiscus tee, cream shorts. **Surf coach:** Ben (`idle`, school
 corner at (16, 6)): sun-dark hair, teal wetsuit (`wetsuit: true`), barefoot. Their lines
 invite you to book a lesson or rent a board; no prices.
 
-Sana and Finn wander near the café table and look toward it when they pause.
+Sana wanders near the café table and looks toward it between walks. Finn sits
+at the table, then browses the lesson board and board rack and stops by the bean shelf.
 
 ---
 

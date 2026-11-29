@@ -2,6 +2,8 @@ import { rng } from "../art/canvas";
 import { PROPS, type PropSpec } from "../art/props";
 import { shoreline } from "../art/shore";
 import { LEGEND, planterTile, T, TILE } from "../art/tiles";
+import { findPath } from "../systems/pathfinding";
+import { stopGoal } from "../systems/routine";
 import type { MapDef, MapObject } from "./types";
 
 interface Footprint {
@@ -137,6 +139,14 @@ export function validateMap(def: MapDef): void {
   }
 
   const blocked = buildBlocked(def);
+  const seatFits = (x: number, y: number, seat: { x: number; y: number }) => {
+    const onFurniture = def.objects.some((prop) => {
+      if (prop.type !== "prop") return false;
+      const spec: PropSpec = PROPS[prop.prop];
+      return spec.solid && containsTile(getFootprint(prop), x, y);
+    });
+    return onFurniture && [seat.x, seat.y].every((offset) => Number.isInteger(offset) && Math.abs(offset) <= TILE / 2);
+  };
   const npcIds = new Set<string>();
   const npcHomes = new Set<string>();
   for (const object of def.objects) {
@@ -147,19 +157,40 @@ export function validateMap(def: MapDef): void {
     if (npcHomes.has(home) || (blocked[y][x] && !seat)) {
       throw new Error(`${map} NPC "${id}" is blocked at (${x}, ${y})`);
     }
-    if (seat) {
-      const onFurniture = def.objects.some((prop) => {
-        if (prop.type !== "prop") return false;
-        const spec: PropSpec = PROPS[prop.prop];
-        return spec.solid && containsTile(getFootprint(prop), x, y);
-      });
-      const aligned = [seat.x, seat.y].every((offset) => Number.isInteger(offset) && Math.abs(offset) <= TILE / 2);
-      if (!onFurniture || !aligned || object.behavior !== "idle" || !object.facing) {
-        throw new Error(`${map} NPC "${id}" needs a stationary seat on solid furniture with a facing`);
-      }
+    if (seat && (!seatFits(x, y, seat) || object.behavior !== "idle" || !object.facing)) {
+      throw new Error(`${map} NPC "${id}" needs a stationary seat on solid furniture with a facing`);
+    }
+    if ((object.behavior === "routine") !== Boolean(object.routine)) {
+      throw new Error(`${map} NPC "${id}" needs a routine exactly when its behavior is "routine"`);
     }
     npcIds.add(id);
     npcHomes.add(home);
+  }
+
+  const spawnTiles = new Set(Object.values(def.spawns).map(({ x, y }) => `${x},${y}`));
+  for (const object of def.objects) {
+    if (object.type !== "npc" || !object.routine) continue;
+    const { id, routine } = object;
+    if (routine.length < 2 || object.seat) throw new Error(`${map} NPC "${id}" needs at least two stops and a standing home`);
+    const otherHomes = new Set([...npcHomes].filter((home) => home !== `${object.x},${object.y}`));
+    for (const [index, stop] of routine.entries()) {
+      const label = `${map} NPC "${id}" stop ${index + 1}`;
+      const { x, y, action, facing, seat } = stop;
+      if (!containsTile(bounds, x, y)) throw new Error(`${label} is out of bounds at (${x}, ${y})`);
+      if (!(stop.seconds > 0)) throw new Error(`${label} needs a positive duration`);
+      if (!facing && action !== "look-around") throw new Error(`${label} needs a facing`);
+      if (action === "sit") {
+        if (!seat || !seatFits(x, y, seat) || otherHomes.has(`${x},${y}`)) {
+          throw new Error(`${label} needs a free seat on solid furniture`);
+        }
+      } else if (seat || blocked[y][x] || spawnTiles.has(`${x},${y}`) || otherHomes.has(`${x},${y}`)) {
+        throw new Error(`${label} is blocked at (${x}, ${y})`);
+      }
+      const goal = stopGoal(stop, blocked);
+      if (!findPath(blocked, object, (tile) => goal(tile) && !spawnTiles.has(`${tile.x},${tile.y}`))) {
+        throw new Error(`${label} cannot be reached from home`);
+      }
+    }
   }
 
   const conversationSpeakers = new Set<string>();

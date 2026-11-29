@@ -68,7 +68,13 @@ const def: MapDef = {
       look: { skin: P.skin3, hair: P.ink, hairStyle: "bun", shirt: P.cream, shorts: P.roofIndigoDeep },
     },
     {
-      type: "npc", id: "jo", x: 16, y: 8, behavior: "wander", facing: "left", name: "Jo",
+      type: "npc", id: "jo", x: 16, y: 8, behavior: "routine", name: "Jo",
+      routine: [
+        { x: 17, y: 7, action: "browse", facing: "up", seconds: 7 },
+        { x: 13, y: 4, action: "stand", facing: "up", seconds: 4 },
+        { x: 13, y: 12, action: "browse", facing: "up", seconds: 7 },
+        { x: 4, y: 12, action: "browse", facing: "up", seconds: 7 },
+      ],
       look: { skin: P.skin1, hair: P.woodDark, hairStyle: "short", shirt: P.coral, shorts: P.tealDark },
     },
     { type: "display", prop: "teeTable", x: 4, y: 11, productId: "logo-tee", tint: { color: P.cream, accent: P.coral } },

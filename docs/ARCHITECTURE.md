@@ -106,6 +106,7 @@ src/
 │   │                         ✅ SurfScene and keys.ts for scene hand-offs
 │   ├── systems/              ✅ Player, collision and its unit tests, object placement, ambient animation, interaction
 │   │                         ✅ NPC movement, shared character sprites, and conversations.ts for ambient chatter
+│   │                         ✅ routine.ts NPC routines and pathfinding.ts tile paths, with tests
 │   │                         ✅ daylight.ts and tests for the town lighting cycle
 │   │                         ✅ surfRide.ts rules and tests, surfView.ts rendering for the surf session
 │   ├── audio.ts              ✅ Web Audio ambience, shop music and UI cues
@@ -245,8 +246,16 @@ export type MapObject =
   | { type: "display"; prop: (typeof DISPLAY_PROPS)[number];
       x: number; y: number; productId: string; tint: Tint }
   | { type: "npc"; id: string; x: number; y: number; look: Look;
-      behavior: "idle" | "wander"; facing?: Dir; seat?: { x: number; y: number };
-      name: string; lines?: string[] };
+      behavior: "idle" | "wander" | "routine"; facing?: Dir; seat?: { x: number; y: number };
+      routine?: RoutineStop[]; name: string; lines?: string[] };
+
+export interface RoutineStop {
+  x: number; y: number;                         // stand tile, or furniture tile for "sit"
+  action: "stand" | "browse" | "look-around" | "sit";
+  facing?: Dir;                                 // required except for "look-around"
+  seat?: { x: number; y: number };              // "sit" only, as for seated NPCs
+  seconds: number;
+}
 ```
 
 The registry includes the town with the deferred game code. Each shop
@@ -268,8 +277,12 @@ export const MAPS: Record<MapKey, () => Promise<MapDef>> = {
 ```
 
 `validateMap` checks the rectangular ground grid, tile characters, object
-footprints, doors, NPC homes, conversation speakers and spawns. Each exchange
-needs at least two speakers from that map, and each NPC can join one exchange.
+footprints, doors, NPC homes, routines, conversation speakers and spawns. Each
+exchange needs at least two speakers from that map, and each NPC can join one
+exchange. A routine needs two or more stops, each in bounds, with a positive
+duration and a facing (except `look-around`). Standing stops must be open tiles
+that are not spawns or other NPCs' homes. Sit stops need solid furniture and
+a seat offset like seated NPCs. Every stop must be reachable from home.
 `buildGround` and `buildBlocked` expect valid map data. Autotiling uses adjacent
 tiles within the map and picks terrain variants deterministically by cell
 coordinates.
@@ -326,7 +339,7 @@ or their exact color values.
 | `building` | Rectangle covering the footprint | Building ID | `style`, `label`, `door` (absolute tile coordinates), optional `upcomingStoreName` and `interact` |
 | `prop` | Point at the bottom-left footprint tile | Prop key | Optional `tint` and `interact` |
 | `display` | Point at the bottom-left footprint tile | Display prop key | `productId` (catalog handle), `tint` |
-| `npc` | Point at the home tile | NPC ID | `look`, `behavior`, `name` (dialog name), optional `facing`, `seat`, and solo `lines` |
+| `npc` | Point at the home tile | NPC ID | `look`, `behavior`, `name` (dialog name), optional `facing`, `seat`, `routine` (required for `behavior: "routine"`), and solo `lines` |
 
 For shared dialogue, add a string map property `conversations` containing
 JSON, for example `[[{"speaker":"tali","text":"Boards first?"},{"speaker":"rui","text":"See you there."}]]`.
@@ -403,6 +416,18 @@ looks and prop tints, then run `npm run check`.
   in pixels from the center of a furniture tile. Offsets are integers between
   −8 and 8 on each axis. The art exporter draws bent legs and lowers the
   torso in the same frame. The furniture footprint still blocks movement.
+- A routine NPC (`behavior: "routine"`) starts at home and loops through its
+  `routine` stops. It walks a four-way tile path around solids
+  (`systems/pathfinding.ts`) at wander speed. If the player or another NPC
+  blocks it for 2.5 s, it heads for its next stop instead. At a stop it holds
+  its facing (`stand`), shuffles 6 px along the display and back (`browse`),
+  glances to either side and back (`look-around`), or steps from a free side
+  of the furniture onto the seat (`sit`). A sitter waits until that side is clear
+  before getting up. Routine NPCs that sit also get a seated sheet,
+  `npc:<map>:<id>:seated`, and draw one depth unit in front of the furniture.
+  An open overlay pauses the routine. Under reduced motion, a walker jumps to
+  the end of its current path and then stays still. `systems/routine.ts` holds
+  this logic and works without Phaser.
 
 ## Outdoor lighting
 

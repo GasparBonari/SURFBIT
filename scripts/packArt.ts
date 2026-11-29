@@ -8,7 +8,7 @@ import { buildTileset, TILE } from "../src/game/art/tiles";
 import { drawFootprint, drawGull } from "../src/game/art/townProps";
 import { MAPS } from "../src/game/maps/index";
 import type { MapDef } from "../src/game/maps/types";
-import { buildingLightTextureKey, buildingTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "../src/game/textures";
+import { buildingLightTextureKey, buildingTextureKey, npcSeatedTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "../src/game/textures";
 
 type Sprite = { canvas: HTMLCanvasElement; sheet?: ArtFrame["sheet"] };
 const characterSheet = { width: CHAR_W, height: CHAR_H };
@@ -55,6 +55,9 @@ function drawMapSprites({ key: map, kind, objects }: MapDef, sprites: Map<string
     } else if (object.type === "npc") {
       const canvas = buildCharacterSheet(object.look, Boolean(object.seat));
       sprites.set(npcTextureKey(map, object.id), { canvas, sheet: characterSheet });
+      if (object.routine?.some(({ action }) => action === "sit")) {
+        sprites.set(npcSeatedTextureKey(map, object.id), { canvas: buildCharacterSheet(object.look, true), sheet: characterSheet });
+      }
     } else {
       const key = propTextureKey(object.prop, object.tint);
       if (!sprites.has(key) && !shared?.has(key)) {

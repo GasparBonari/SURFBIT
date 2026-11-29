@@ -22,6 +22,11 @@ export function npcTextureKey(map: MapKey, id: string) {
   return `npc:${map}:${id}`;
 }
 
+/** Routine NPCs that sit somewhere also get a seated sheet. */
+export function npcSeatedTextureKey(map: MapKey, id: string) {
+  return `npc:${map}:${id}:seated`;
+}
+
 export function propTextureKey(prop: keyof typeof PROPS, tint?: Tint) {
   return tint ? `${prop}:${tint.color}:${tint.accent}` : prop;
 }

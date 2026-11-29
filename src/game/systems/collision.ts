@@ -10,7 +10,7 @@ export interface Point {
 const HITBOX_HALF_WIDTH = 5;
 const HITBOX_HEIGHT = 6;
 
-function canStandAt(blocked: BlockedGrid, obstacles: readonly Point[], x: number, y: number): boolean {
+export function canStandAt(blocked: BlockedGrid, obstacles: readonly Point[], x: number, y: number): boolean {
   // The 10 × 6 box ends at the feet. Touching a tile edge is allowed.
   const left = Math.floor((x - HITBOX_HALF_WIDTH) / TILE);
   const right = Math.ceil((x + HITBOX_HALF_WIDTH) / TILE) - 1;

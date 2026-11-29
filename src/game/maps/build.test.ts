@@ -4,7 +4,7 @@ import { P } from "../art/palette";
 import { planterTile, T } from "../art/tiles";
 import { buildBlocked, buildGround, validateMap } from "./build";
 import { MAPS } from "./index";
-import type { MapDef, MapObject } from "./types";
+import type { MapDef, MapObject, RoutineStop } from "./types";
 
 function makeMap(overrides: Partial<MapDef>): MapDef {
   return {
@@ -170,6 +170,57 @@ describe("validateMap", () => {
     });
 
     expect(() => validateMap(map)).toThrow('spawn "default" is blocked');
+  });
+
+  describe("NPC routines", () => {
+    const walker = (routine: RoutineStop[] | undefined, behavior: "routine" | "wander" = "routine"): MapObject => ({
+      type: "npc", id: "walker", x: 0, y: 3, look: PLAYER_LOOK, behavior, name: "Walker", routine,
+    });
+    const routineMap = (routine: RoutineStop[] | undefined, behavior?: "routine" | "wander") => makeMap({
+      ground: [".....", ".....", ".....", "....."],
+      objects: [
+        { type: "prop", prop: "bench", x: 1, y: 1 },
+        { type: "npc", id: "local", x: 4, y: 0, look: PLAYER_LOOK, behavior: "idle", name: "Local" },
+        walker(routine, behavior),
+      ],
+      spawns: { door: { x: 4, y: 3, facing: "up" } },
+    });
+    const look: RoutineStop = { x: 0, y: 0, action: "look-around", seconds: 3 };
+
+    it("accepts walking, browsing and seated stops", () => {
+      expect(() => validateMap(routineMap([
+        look,
+        { x: 3, y: 2, action: "browse", facing: "up", seconds: 4 },
+        { x: 1, y: 1, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 5 },
+      ]))).not.toThrow();
+    });
+
+    it.each([
+      { routine: undefined, error: "needs a routine exactly when" },
+      { routine: [look], error: "at least two stops" },
+      { routine: [look, { ...look, x: 9 }], error: "stop 2 is out of bounds" },
+      { routine: [look, { ...look, seconds: 0 }], error: "stop 2 needs a positive duration" },
+      { routine: [look, { ...look, action: "stand" as const }], error: "stop 2 needs a facing" },
+      { routine: [look, { ...look, x: 1, y: 1 }], error: "stop 2 is blocked" },
+      { routine: [look, { ...look, x: 4, y: 3 }], error: "stop 2 is blocked" },
+      { routine: [look, { ...look, x: 4, y: 0 }], error: "stop 2 is blocked" },
+      { routine: [look, { ...look, action: "sit" as const, facing: "down" as const, x: 3, y: 3, seat: { x: 0, y: 0 } }], error: "stop 2 needs a free seat" },
+      { routine: [look, { ...look, action: "sit" as const, facing: "down" as const, x: 1, y: 1, seat: { x: 9, y: 0 } }], error: "stop 2 needs a free seat" },
+    ])("rejects $error", ({ routine, error }) => {
+      expect(() => validateMap(routineMap(routine))).toThrow(error);
+    });
+
+    it("rejects a routine on an NPC that does not follow one", () => {
+      expect(() => validateMap(routineMap([look, look], "wander"))).toThrow("needs a routine exactly when");
+    });
+
+    it("rejects a stop that cannot be reached from home", () => {
+      const map = makeMap({
+        ground: ["..~..", "..~..", "..~.."],
+        objects: [walker([look, { ...look, x: 4, y: 1 }])].map((npc) => ({ ...npc, y: 1 })),
+      });
+      expect(() => validateMap(map)).toThrow("stop 2 cannot be reached from home");
+    });
   });
 });
 

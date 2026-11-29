@@ -27,6 +27,20 @@ export interface ConversationTurn {
   text: string;
 }
 
+export type RoutineAction = "stand" | "browse" | "look-around" | "sit";
+
+export interface RoutineStop {
+  /** The tile to stand on, or the furniture tile for `sit`. */
+  x: number;
+  y: number;
+  action: RoutineAction;
+  /** Required except for `look-around`, where it is the direction the glances return to. */
+  facing?: Dir;
+  /** `sit` only: pixel offset from the furniture tile center to the seated feet. */
+  seat?: { x: number; y: number };
+  seconds: number;
+}
+
 export interface Spawn {
   x: number;
   y: number;
@@ -86,8 +100,10 @@ export type MapObject =
       x: number;
       y: number;
       look: Look;
-      behavior: "idle" | "wander";
+      behavior: "idle" | "wander" | "routine";
       facing?: Dir;
+      /** Required for `routine`: stops visited in order, looping. */
+      routine?: RoutineStop[];
       /** Pixel offset from the tile center to the seated sprite's feet. */
       seat?: { x: number; y: number };
       name: string;

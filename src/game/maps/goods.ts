@@ -53,7 +53,13 @@ const def: MapDef = {
       look: { skin: P.skin4, hair: P.ink, hairStyle: "ponytail", shirt: P.sun, shorts: P.navy },
     },
     {
-      type: "npc", id: "eli", x: 10, y: 7, behavior: "wander", facing: "left", name: "Eli",
+      type: "npc", id: "eli", x: 10, y: 7, behavior: "routine", name: "Eli",
+      routine: [
+        { x: 12, y: 5, action: "browse", facing: "up", seconds: 6 },
+        { x: 13, y: 11, action: "browse", facing: "up", seconds: 7 },
+        { x: 2, y: 5, action: "browse", facing: "up", seconds: 7 },
+        { x: 9, y: 3, action: "stand", facing: "up", seconds: 4 },
+      ],
       look: { skin: P.skin2, hair: P.woodDark, hairStyle: "short", shirt: P.productTeal, shorts: P.woodDeep },
     },
     { type: "prop", prop: "roundRug", x: 2, y: 9 },

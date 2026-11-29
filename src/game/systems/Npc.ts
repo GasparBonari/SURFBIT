@@ -1,10 +1,11 @@
 import type Phaser from "phaser";
-import { CHAR_H, SEATED_DROP } from "../art/characters";
+import { CHAR_H, SEATED_DROP, type Dir } from "../art/characters";
 import { TILE } from "../art/tiles";
 import type { MapKey, MapObject } from "../maps/types";
-import { npcTextureKey, requireTexture } from "../textures";
+import { npcSeatedTextureKey, npcTextureKey, requireTexture } from "../textures";
 import { Character } from "./character";
-import { moveWithCollision, type BlockedGrid, type Point } from "./collision";
+import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
+import { Routine, type RoutineBody } from "./routine";
 
 type NpcDefinition = Extract<MapObject, { type: "npc" }>;
 
@@ -15,28 +16,55 @@ const DIRECTIONS = Object.values(VECTORS);
 
 export class Npc extends Character {
   private readonly home: Point;
+  private readonly standingSheet: string;
+  private readonly seatedSheet?: string;
+  private readonly routine?: Routine;
   private destination?: Point;
   private pauseMs = 0;
+  private blocked: BlockedGrid = [];
+  private obstacles: readonly Point[] = [];
 
   constructor(scene: Phaser.Scene, map: MapKey, readonly definition: NpcDefinition) {
-    const { id, x, y, seat } = definition;
+    const { id, x, y, seat, routine } = definition;
     const home = { x: (x + 0.5) * TILE + (seat?.x ?? 0), y: (y + 0.5) * TILE + (seat?.y ?? 0) };
-    super(scene, home.x, home.y, requireTexture(scene, npcTextureKey(map, id)), definition.facing ?? "down");
+    const standingSheet = requireTexture(scene, npcTextureKey(map, id));
+    super(scene, home.x, home.y, standingSheet, definition.facing ?? "down");
     this.home = home;
+    this.standingSheet = standingSheet;
+    if (routine) {
+      this.routine = new Routine(routine);
+      if (routine.some(({ action }) => action === "sit")) {
+        this.seatedSheet = requireTexture(scene, npcSeatedTextureKey(map, id));
+      }
+    }
     this.pause(false);
   }
 
+  private get seated(): boolean {
+    return Boolean(this.definition.seat) || Boolean(this.routine?.seated);
+  }
+
   get headY(): number {
-    return this.sprite.y - CHAR_H + (this.definition.seat ? SEATED_DROP : 0);
+    return this.sprite.y - CHAR_H + (this.seated ? SEATED_DROP : 0);
   }
 
   turnToward(player: Point) {
-    if (this.definition.seat) return;
+    if (this.seated) return;
     this.face(player.x - this.sprite.x, player.y - this.sprite.y);
     this.pause(false);
   }
 
   update(delta: number, blocked: BlockedGrid, obstacles: readonly Point[], paused: boolean, reduced: boolean) {
+    if (this.routine) {
+      this.blocked = blocked;
+      this.obstacles = obstacles;
+      if (paused) this.stand();
+      else if (reduced) {
+        this.routine.settle(this.body);
+        this.stand();
+      } else this.routine.update(delta, this.body, blocked);
+      return;
+    }
     if (this.definition.behavior === "idle") {
       const { facing } = this.definition;
       if (!paused && facing && this.direction !== facing) {
@@ -79,6 +107,43 @@ export class Npc extends Character {
     this.walk(next.x, next.y);
     if (next.x === this.destination.x && next.y === this.destination.y) this.pause();
   }
+
+  private readonly body: RoutineBody = {
+    position: this.sprite,
+    step: (target, distance) => {
+      const { x, y } = this.sprite;
+      const dx = target.x - x;
+      const dy = target.y - y;
+      const scale = Math.min(1, distance / Math.hypot(dx, dy));
+      const next = moveWithCollision(this.blocked, this.sprite, dx * scale, dy * scale, this.obstacles);
+      this.face(dx, dy);
+      if (next.x === x && next.y === y) {
+        this.stand();
+        return false;
+      }
+      this.walk(next.x, next.y);
+      return true;
+    },
+    face: (direction: Dir) => {
+      this.facing = direction;
+      this.stand();
+    },
+    isFree: ({ x, y }, seated) => seated
+      ? !this.obstacles.some((point) => Math.abs(point.x - x) < TILE / 2 && Math.abs(point.y - y) < TILE / 2)
+      : canStandAt(this.blocked, this.obstacles, x, y),
+    sit: ({ x, y }, facing) => {
+      this.facing = facing;
+      if (this.seatedSheet) this.useSheet(this.seatedSheet);
+      this.place(x, y);
+      // Seat feet share the furniture's depth; sit in front of the backrest.
+      this.sprite.setDepth(y + 1);
+    },
+    rise: ({ x, y }) => {
+      this.useSheet(this.standingSheet);
+      this.place(x, y);
+    },
+    place: ({ x, y }) => this.place(x, y),
+  };
 
   private pause(lookAtDisplay = true) {
     const facing = this.definition.facing;

@@ -4,7 +4,7 @@ import { PROPS, type Tint } from "../src/game/art/props";
 import { LEGEND, TILE, TILE_NAMES, type TileName } from "../src/game/art/tiles";
 import { validateMap } from "../src/game/maps/build";
 import { MAPS } from "../src/game/maps/index";
-import { DISPLAY_PROPS, type BuildingStyle, type ConversationTurn, type Interaction, type MapDef, type MapKey, type MapObject, type Spawn } from "../src/game/maps/types";
+import { DISPLAY_PROPS, type BuildingStyle, type ConversationTurn, type Interaction, type MapDef, type MapKey, type MapObject, type RoutineStop, type Spawn } from "../src/game/maps/types";
 
 const terrain = new Map<TileName, string>(
   Object.entries(LEGEND).flatMap(([code, { tiles }]) => tiles.map((tile) => [tile, code] as const)),
@@ -107,6 +107,26 @@ function interaction(value: unknown): Interaction {
   }
 }
 
+function seat(value: unknown, field: string) {
+  const data = record(value, field);
+  return { x: integer(data.x, `${field}.x`, -TILE / 2), y: integer(data.y, `${field}.y`, -TILE / 2) };
+}
+
+function routine(value: unknown, field: string): RoutineStop[] {
+  return list(value, field).map((value, index) => {
+    const stop = record(value, `${field}[${index}]`);
+    const seconds = stop.seconds;
+    if (typeof seconds !== "number" || !(seconds > 0)) throw new Error(`${field}[${index}].seconds must be a positive number`);
+    return {
+      x: integer(stop.x, `${field}[${index}].x`), y: integer(stop.y, `${field}[${index}].y`),
+      action: oneOf(stop.action, `${field}[${index}].action`, ["stand", "browse", "look-around", "sit"]),
+      facing: optional(stop.facing, `${field}[${index}].facing`, (value, field) => oneOf(value, field, DIRS)),
+      seat: optional(stop.seat, `${field}[${index}].seat`, seat),
+      seconds,
+    };
+  });
+}
+
 function tint(value: unknown, field: string): Tint {
   const data = record(value, field);
   return { color: color(data.color, `${field}.color`), accent: color(data.accent, `${field}.accent`) };
@@ -201,12 +221,10 @@ function readObject(value: unknown): MapObject | { type: "spawn"; name: string; 
         return { type, prop: oneOf(name, "display prop", DISPLAY_PROPS), x, y, productId: string(data.productId, "productId"), tint: tint(data.tint, "tint") };
       case "npc":
         return {
-          type, id: name, x, y, look: look(data.look), behavior: oneOf(data.behavior, "behavior", ["idle", "wander"]),
+          type, id: name, x, y, look: look(data.look), behavior: oneOf(data.behavior, "behavior", ["idle", "wander", "routine"]),
           facing: optional(data.facing, "facing", (value, field) => oneOf(value, field, DIRS)),
-          seat: optional(data.seat, "seat", (value, field) => {
-            const seat = record(value, field);
-            return { x: integer(seat.x, "seat.x", -TILE / 2), y: integer(seat.y, "seat.y", -TILE / 2) };
-          }),
+          seat: optional(data.seat, "seat", seat),
+          routine: optional(data.routine, "routine", routine),
           name: string(data.name, "NPC name"), lines: optional(data.lines, "lines", lines),
         };
     }

@@ -145,7 +145,12 @@ const def: MapDef = {
       look: { skin: P.skin2, hair: P.ink, hairStyle: "short", shirt: P.sun, shorts: P.tealDark, hat: { style: "backwardCap", color: P.deepBlue, brim: P.navy } },
     },
     {
-      type: "npc", id: "bea", x: 8, y: 31, behavior: "wander", name: "Bea",
+      type: "npc", id: "bea", x: 8, y: 31, behavior: "routine", name: "Bea",
+      routine: [
+        { x: 27, y: 41, action: "look-around", facing: "right", seconds: 9 },
+        { x: 15, y: 29, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12 },
+        { x: 8, y: 31, action: "stand", facing: "down", seconds: 6 },
+      ],
       look: { skin: P.skin1, hair: P.woodDark, hairStyle: "curly", shirt: P.productTeal, shorts: P.coralDark, hat: { style: "bucket", color: P.cream, brim: P.sandDark } },
       lines: ["Set your towel above the wet sand. The tide comes in quickly here."],
     },
@@ -158,7 +163,12 @@ const def: MapDef = {
       ],
     },
     {
-      type: "npc", id: "leo", x: 34, y: 33, behavior: "wander", name: "Leo",
+      type: "npc", id: "leo", x: 34, y: 33, behavior: "routine", name: "Leo",
+      routine: [
+        { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10 },
+        { x: 23, y: 32, action: "stand", facing: "right", seconds: 7 },
+        { x: 34, y: 33, action: "look-around", facing: "down", seconds: 6 },
+      ],
       look: SURFER_LOOK,
       lines: [
         "Just waxed this one at Boards. The fish shapes go fast on small days.",
@@ -166,12 +176,23 @@ const def: MapDef = {
       ],
     },
     {
-      type: "npc", id: "sol", x: 45, y: 13, behavior: "wander", name: "Sol",
+      type: "npc", id: "sol", x: 45, y: 13, behavior: "routine", name: "Sol",
+      routine: [
+        { x: 45, y: 12, action: "stand", facing: "up", seconds: 6 },
+        { x: 48, y: 13, action: "browse", facing: "up", seconds: 8 },
+        { x: 34, y: 23, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12 },
+      ],
       look: { skin: P.skin1, hair: P.sunDark, hairStyle: "ponytail", shirt: P.flagBlue, shorts: P.cream, hat: { style: "cap", color: P.cream, brim: P.navy } },
       lines: ["Gear has fresh wax and leashes. I always forget a leash."],
     },
     {
-      type: "npc", id: "nico", x: 13, y: 24, behavior: "wander", name: "Nico",
+      type: "npc", id: "nico", x: 13, y: 24, behavior: "routine", name: "Nico",
+      routine: [
+        { x: 8, y: 23, action: "stand", facing: "up", seconds: 6 },
+        { x: 16, y: 22, action: "stand", facing: "up", seconds: 5 },
+        { x: 24, y: 24, action: "sit", facing: "down", seat: { x: 0, y: 8 }, seconds: 12 },
+        { x: 19, y: 20, action: "look-around", facing: "down", seconds: 5 },
+      ],
       look: { skin: P.skin3, hair: P.woodDark, hairStyle: "short", shirt: P.sky, shorts: P.woodDark, backpack: P.teal },
       lines: ["Wear just got new tees in. The fitting rooms are at the back."],
     },

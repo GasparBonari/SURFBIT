@@ -68,7 +68,12 @@ const def: MapDef = {
       look: { skin: P.skin2, hair: P.woodDeep, hairStyle: "curly", shirt: P.lilac, shorts: P.navy },
     },
     {
-      type: "npc", id: "teo", x: 7, y: 8, behavior: "wander", facing: "left", name: "Teo",
+      type: "npc", id: "teo", x: 7, y: 8, behavior: "routine", name: "Teo",
+      routine: [
+        { x: 7, y: 5, action: "browse", facing: "up", seconds: 8 },
+        { x: 15, y: 12, action: "browse", facing: "up", seconds: 6 },
+        { x: 4, y: 9, action: "browse", facing: "up", seconds: 7 },
+      ],
       look: { skin: P.skin4, hair: P.ink, hairStyle: "short", shirt: P.sky, shorts: P.tealDark },
     },
     { type: "prop", prop: "waveMat", x: 9, y: 10, tint: brand },
