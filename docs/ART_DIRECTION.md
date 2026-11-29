@@ -184,7 +184,7 @@ should use a mix.
 | Rotation | **Never rotate pixel sprites.** Use extra frames for sway/wobble |
 | Gradients | None in sprites. Light glows are the only exception (additive, low alpha) |
 | Text in world | 3×5 pixel font (`src/game/art/font.ts`), uppercase |
-| Overhead speech | 3×5 pixel font and bubble capped at 2× screen scale |
+| Overhead speech | 3×5 pixel font with 2 px padding, bubble capped at 3× screen scale |
 
 ### Size reference
 

@@ -14,7 +14,7 @@ const ROW_LENGTH = 24;
 const MAX_ROWS = 3;
 const BUBBLE_WIDTH = 104;
 const BUBBLE_HEIGHT = 32;
-const MAX_BUBBLE_ZOOM = 2;
+const MAX_BUBBLE_ZOOM = 3;
 const BUBBLE_KEY = "npc-chatter";
 
 interface Conversation {
@@ -99,7 +99,7 @@ export class Conversations {
       this.bubble.setVisible(false);
       return;
     }
-    // Cancel higher camera zoom so the glyphs stay at two screen pixels per art pixel.
+    // Cancel camera zoom above 3× so the bubble stays readable without covering the scene.
     const scale = Math.min(1, MAX_BUBBLE_ZOOM / this.camera.zoom);
     const margin = Math.min((BUBBLE_WIDTH / 2 + 2) * scale, view.width / 2);
     const center = Math.round(Math.max(view.left + margin, Math.min(x, view.right - margin)));
@@ -118,10 +118,10 @@ export class Conversations {
 
   private drawBubble(text: string, tailOffset: number) {
     const rows = bubbleRows(text);
-    const width = Math.max(...rows.map((row) => textWidth(row))) + 7;
+    const width = Math.max(...rows.map((row) => textWidth(row))) + 8;
     const left = Math.floor((BUBBLE_WIDTH - width) / 2);
     const bottom = BUBBLE_HEIGHT - 4;
-    const height = rows.length * 7 + 2;
+    const height = rows.length * 7 + 4;
     const top = bottom - height;
     const tail = Math.max(left + 4, Math.min(BUBBLE_WIDTH / 2 + tailOffset, left + width - 4));
     const ctx = this.texture.getContext();
@@ -134,7 +134,7 @@ export class Conversations {
     ctx.fillStyle = P.cream;
     ctx.fillRect(left + 1, top + 1, width - 2, height - 2);
     ctx.fillRect(tail - 2, bottom - 1, 4, 2);
-    rows.forEach((row, index) => drawText(ctx, row, left + 4, top + 2 + index * 7, P.navyDark));
+    rows.forEach((row, index) => drawText(ctx, row, left + 4, top + 3 + index * 7, P.navyDark));
     this.texture.refresh();
   }
 }
