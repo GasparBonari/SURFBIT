@@ -212,6 +212,13 @@ it("loads a valid town with walkable routes to each open shop and the beach stai
     expect(reachable.has(`${x},30`)).toBe(true);
   }
 
+  // One surf spot on the beach, with a walkable tile in front of it.
+  const surfSpots = town.objects.filter((object) => object.type === "prop" && object.interact?.kind === "surf");
+  expect(surfSpots).toHaveLength(1);
+  const [spot] = surfSpots;
+  expect(town.ground[spot.y][spot.x]).toBe(".");
+  expect(reachable.has(`${spot.x},${spot.y + 1}`)).toBe(true);
+
   const club = shops.find((object) => object.id === "beach-club")!;
   for (const row of town.ground.slice(club.y + club.h, club.y + club.h + 4)) {
     expect(row.slice(club.x, club.x + club.w)).toBe("d".repeat(12));

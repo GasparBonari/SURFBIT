@@ -3,6 +3,7 @@ import { P } from "./art/palette";
 import type { Ambience } from "./bridge";
 import { createBootScene } from "./scenes/bootScene";
 import { createMapScene } from "./scenes/mapScene";
+import { createSurfScene } from "./scenes/surfScene";
 
 export function createGameConfig(
   phaser: typeof Phaser,
@@ -27,6 +28,10 @@ export function createGameConfig(
         game.canvas.setAttribute("aria-describedby", "world-instructions");
       },
     },
-    scene: [createBootScene(phaser, reportError), createMapScene(phaser, reportError, setAmbience)],
+    scene: [
+      createBootScene(phaser, reportError),
+      createMapScene(phaser, reportError, setAmbience),
+      createSurfScene(phaser, reportError),
+    ],
   };
 }

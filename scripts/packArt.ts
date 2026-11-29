@@ -3,6 +3,7 @@ import { makeCanvas, type Ctx } from "../src/game/art/canvas";
 import { autoOutline, buildCharacterSheet, buildShadow, CHAR_H, CHAR_W, PLAYER_LOOK } from "../src/game/art/characters";
 import { P } from "../src/game/art/palette";
 import { drawMarker, PROPS, type PropSpec, type Tint } from "../src/game/art/props";
+import { SURF_SPRITES } from "../src/game/art/surf";
 import { buildTileset, TILE } from "../src/game/art/tiles";
 import { drawFootprint, drawGull } from "../src/game/art/townProps";
 import { MAPS } from "../src/game/maps/index";
@@ -35,6 +36,7 @@ function drawTownEffects() {
     ["gull", drawStrip({ w: 13, h: 8, frames: 2 }, drawGull)],
     ["footprint", drawStrip({ w: 5, h: 4 }, drawFootprint)],
     ["marker", drawStrip({ w: 7, h: 7 }, drawMarker)],
+    ...Object.entries(SURF_SPRITES).map(([key, sprite]): [string, Sprite] => [key, drawStrip(sprite, sprite.draw)]),
   ]);
 }
 

@@ -96,13 +96,14 @@ function interaction(value: unknown): Interaction {
     case "product":
       return { kind: data.kind, productId: string(data.productId, "interact.productId") };
     case "configure-board":
+    case "surf":
       return { kind: data.kind, label: string(data.label, "interact.label") };
     case "read":
       return { kind: data.kind, title: string(data.title, "interact.title"), text: lines(data.text, "interact.text") };
     case "talk":
       return { kind: data.kind, name: string(data.name, "interact.name"), lines: lines(data.lines, "interact.lines") };
     default:
-      throw new Error("interact.kind must be enter, exit, product, configure-board, read or talk");
+      throw new Error("interact.kind must be enter, exit, product, configure-board, surf, read or talk");
   }
 }
 

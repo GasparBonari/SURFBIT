@@ -217,10 +217,16 @@ Full scene layouts: [SCENES.md](SCENES.md).
 | Town lighting | daylight, sunset, night, dawn | 8 minutes per loop, smooth transitions |
 | Footprints | — | fade over 2.5 s |
 | NPC chatter | one pixel speech bubble per turn | 3.2 s per turn, 9 s between exchanges |
+| Surf wave, whitewater, curl | 4 | 300 ms, in step with the water |
+| Surf tokens | 4 (rim glint) | 150 ms per frame |
+| Surf spray | 3 | 90 ms per frame |
+| Wipeout splash | 3 | 120 ms per frame, then holds |
 
 **Reduced motion** (OS setting or in-game toggle): no gulls, sway,
-flicker, lighting transitions, ambient chatter or camera fades. Water tiles and the shore overlay
-still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
+flicker, lighting transitions, ambient chatter or camera fades. Water tiles, the shore overlay
+and the surf wave still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
+The surf session drops tail spray, token glints, the splash animation and the
+wipeout camera shake, and the ride itself plays the same.
 
 Outdoor light uses the daylight reference as its baseline. Warm Terracotta
 Dark tint colors sunset and dawn, deep Indigo shades the town at night, and

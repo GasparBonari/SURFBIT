@@ -426,6 +426,11 @@ export function playerLook({ skin, shirt, headwear }: PlayerAppearance): Look {
   return { ...PLAYER_LOOK, skin: playerSkin[skin], shirt: playerShirts[shirt], hat: playerHats[headwear] };
 }
 
+/** The player's look for the surf session: barefoot, with the backpack left on the beach. */
+export function surferLook(appearance: PlayerAppearance): Look {
+  return { ...playerLook(appearance), backpack: undefined, barefoot: true };
+}
+
 export const BOARDS_SHOPKEEPER_LOOK: Look = {
   skin: P.skin3,
   hair: P.woodDeep,

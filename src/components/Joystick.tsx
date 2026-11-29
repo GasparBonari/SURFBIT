@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useRef, type PointerEvent } from "react";
 import { virtualStick } from "@/game/bridge";
+import { useSurf } from "@/state/surf";
 import { isOverlayOpen, useUI } from "@/state/ui";
 import styles from "./Joystick.module.css";
 
 const DEAD_ZONE = 0.15;
 
 export function Joystick() {
-  const enabled = useUI((state) => state.worldReady && !isOverlayOpen(state));
+  const surfing = useSurf((state) => state.phase === "riding");
+  const enabled = useUI((state) => (state.worldReady || surfing) && !isOverlayOpen(state));
   const base = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const activePointer = useRef<number | null>(null);

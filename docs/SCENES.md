@@ -96,7 +96,7 @@ bench glow warm.
 | Notice board | Next to Wear | `read` interaction announcing all six shops and highlighting Goods, Workshop and Beach Club |
 | Trash bins | Near benches | Solid |
 | Umbrellas (red/white, blue/white) + wooden loungers + towels | Beach | Umbrellas non-solid canopy; loungers solid |
-| Boards stuck in sand (pair) | Foot of central stairs | Solid |
+| Boards stuck in sand (pair) | Foot of central stairs | Solid; `surf` interaction opens the surf session (§11) |
 | Volleyball net | Beach left | Solid posts |
 | Rock clusters | Beach corners and waterline | Solid |
 | Lifeguard tower (with life ring) | Beach right | Solid |
@@ -111,7 +111,7 @@ bench glow warm.
 | Rui | Chats with Tali by the plaza inlay | Yellow tee, backward cap. Points to the beach stairs. |
 | Bea | wander along the beach | Teal tee, bucket hat. Gives a tide tip. |
 | Imani | idle on the beach by the Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
-| Surfer carrying a board | wander along the beach | Wetsuit or tee, board under arm |
+| Surfer carrying a board | wander along the beach | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
 | Shopper | wander near Gear | Blue tee |
 | Shopper | wander near Wear | Light-blue tee |
 | Luz and Ivo | Sit across from each other at the western table on the Beach Club deck | Coral and sky tees. Chat over coffee after a surf. |
@@ -324,6 +324,11 @@ volleyball net, rock cluster ×2, lifeguard tower, flagpole + flag (3 frames),
 boards in sand, café table + chairs, string lights, chalkboard, plaza logo
 inlay, fence, gull (2 frames), footprints. Planter masonry comes from the
 terrain tiles. The shore overlay supplies the town's wave foam.
+
+**Surf session (§11, town atlas):** wave face, whitewater and curl columns
+(4 frames each), top-down board, tail spray (3 frames), wave token (4 frames),
+rock with foam ring and kelp patch (2 frames each), wipeout splash (3 frames).
+The rider is drawn at runtime from the player's appearance.
 
 **Interior props:** wall board rack, freestanding board rack, product placard,
 counter + register, shelves (tees, wax, caps), wicker chair, pouf, round and
@@ -607,3 +612,32 @@ corner at (16, 6)): sun-dark hair, teal wetsuit (`wetsuit: true`), barefoot. The
 invite you to book a lesson or rent a board; no prices.
 
 Sana and Finn wander near the café table and look toward it when they pause.
+
+---
+
+## 11. Surf session (`SurfScene`)
+
+An optional ride started from the boards stuck in the sand (§1). It is a
+scene of its own, not a map: no ground grid, no doors and no products.
+
+**View:** the world's three-quarter view, looking along the coast. Open water
+fills the screen using the town's water tiles. One wave runs left to right
+across the middle: a foam crest on top, then the face lit Water Light under
+the lip, Water in the middle, and Water Deep at the base, with a dashed
+Foam Shade trough line. Whitewater fills everything left of the curl. The
+curl is a diagonal foam front with a Water Deeper barrel shadow beneath it.
+
+**Rider:** the player's look (barefoot, no backpack) standing on a coral board
+seen from above, nose to the right. Spray comes off the tail while riding.
+
+**Things on the face:** sun-yellow wave-mark tokens, small rocks with a foam
+ring, and kelp patches. They are spaced at least four tiles apart so there's
+always a line through.
+
+**Camera:** integer zoom, the larger of 2× and the zoom that fits 320 × 200 px
+into the viewport. The rider sits left of center with the curl in view
+while it is close.
+
+**Lighting:** the town's current lighting (cycle, Day or Night) is applied over
+the whole scene. There are no lamps on the water.
+

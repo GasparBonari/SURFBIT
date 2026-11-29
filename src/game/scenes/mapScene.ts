@@ -4,7 +4,7 @@ import { isOverlayOpen, useUI } from "@/state/ui";
 import { reportClientError } from "@/telemetry/client";
 import { P } from "../art/palette";
 import { TILE } from "../art/tiles";
-import { gameEvents, type Ambience } from "../bridge";
+import { gameEvents, type Ambience, type SurfAction } from "../bridge";
 import { MAPS } from "../maps";
 import { buildBlocked, buildGround } from "../maps/build";
 import type { Interaction, MapDef, MapKey } from "../maps/types";
@@ -17,6 +17,7 @@ import { Npc } from "../systems/Npc";
 import { Player } from "../systems/Player";
 import { spawnObjects } from "../systems/objects";
 import { loadMapAtlas, TILESET_KEY } from "../textures";
+import { SURF_SCENE_KEY, type WorldClock } from "./keys";
 
 export const MAP_SCENE_KEY = "MapScene";
 const FADE_MS = 180;
@@ -64,7 +65,7 @@ export function createMapScene(
 
     async create({ map, spawn, destination }: MapSceneData) {
       const { events, scale } = this;
-      const { DESTROY, SHUTDOWN } = phaser.Scenes.Events;
+      const { DESTROY, SHUTDOWN, WAKE } = phaser.Scenes.Events;
       const { RESIZE } = phaser.Scale.Events;
       const lifecycle = new AbortController();
       const { signal } = lifecycle;
@@ -175,7 +176,7 @@ export function createMapScene(
           this.interactions?.clearTarget();
           const ui = useUI.getState();
           ui.setWorldReady(false);
-          if (ui.dialog || ui.product || ui.panel === "board-configurator") ui.closeAll();
+          if (ui.dialog || ui.product || ui.panel === "board-configurator" || ui.panel === "surf") ui.closeAll();
           const fade = !prefersReducedMotion();
 
           const loadDestination = async () => {
@@ -214,6 +215,8 @@ export function createMapScene(
             useUI.getState().openProduct(action.productId);
           } else if (action.kind === "configure-board") {
             useUI.getState().openPanel("board-configurator");
+          } else if (action.kind === "surf") {
+            useUI.getState().openPanel("surf");
           } else if (action.kind === "talk") {
             npc?.turnToward(player.sprite);
             const conversation = npc && this.conversations?.dialogFor(npc);
@@ -222,11 +225,41 @@ export function createMapScene(
             useUI.getState().openDialog(action.text.map((text) => ({ speaker: action.title, text })));
           }
         };
+        // The town sleeps during a surf session so the player keeps their place.
+        const paddleOut = (action: SurfAction) => {
+          if (action !== "start" || this.transitioning || !this.sys.isActive()) return;
+          this.transitioning = true;
+          this.interactions?.clearTarget();
+          useUI.getState().setWorldReady(false);
+          const launch = () => {
+            if (signal.aborted) return;
+            this.scene.launch(SURF_SCENE_KEY, { elapsed: this.worldElapsed } satisfies WorldClock);
+            this.scene.sleep();
+          };
+          if (prefersReducedMotion()) {
+            launch();
+          } else {
+            camera.once(FADE_OUT_COMPLETE, launch);
+            camera.fadeOut(FADE_MS, red, green, blue);
+          }
+        };
+
+        const returnFromSurf = (_system: unknown, clock?: WorldClock) => {
+          if (clock) this.worldElapsed = clock.elapsed;
+          this.input.keyboard?.resetKeys();
+          useUI.getState().setLocation(def.key, def.name);
+          reveal();
+        };
+
         events.on(WORLD_INTERACTION, onInteraction);
+        events.on(WAKE, returnFromSurf);
         const unsubscribeTravel = gameEvents.on("travel", travel);
+        const unsubscribeSurf = gameEvents.on("surf", paddleOut);
         stopTravel = () => {
           unsubscribeTravel();
+          unsubscribeSurf();
           events.off(WORLD_INTERACTION, onInteraction);
+          events.off(WAKE, returnFromSurf);
         };
 
         const ui = useUI.getState();

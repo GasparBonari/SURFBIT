@@ -100,9 +100,16 @@ function createSoundscape(context: AudioContext, master: GainNode) {
   };
 }
 
+const CUE_NOTES: Record<SoundCue, readonly number[]> = {
+  interact: [76],
+  "add-to-cart": [72, 79],
+  "surf-token": [84, 91],
+  wipeout: [64, 57, 52],
+};
+
 function playCue(context: AudioContext, master: GainNode, cue: SoundCue) {
   const now = context.currentTime;
-  const notes = cue === "interact" ? [76] : [72, 79];
+  const notes = CUE_NOTES[cue];
 
   notes.forEach((note, index) => {
     const start = now + index * 0.07;

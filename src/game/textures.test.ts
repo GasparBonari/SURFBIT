@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { CHAR_H, CHAR_W } from "./art/characters";
 import { PROPS, type PropSpec } from "./art/props";
+import { SURF_SPRITES, type SurfSprite } from "./art/surf";
 import { TILE, TILE_NAMES } from "./art/tiles";
 import { MAPS } from "./maps";
 import type { MapKey } from "./maps/types";
@@ -34,6 +35,9 @@ it("ships all art required by each map at the point of entry", async () => {
   for (const key of ["shadow", "gull", "footprint", "marker"]) {
     expect(town[key], key).toBeDefined();
   }
+  for (const [key, { w, h, frames = 1 }] of Object.entries<SurfSprite>(SURF_SPRITES)) {
+    expect(town[key], key).toMatchObject({ frame: { w: w * frames, h }, sheet: { width: w, height: h } });
+  }
 
   for (const { key: map, kind, objects } of await Promise.all(Object.values(MAPS).map((load) => load()))) {
     const atlas = map === "town" ? town : readAtlas(map);
@@ -62,7 +66,7 @@ it("ships all art required by each map at the point of entry", async () => {
       }
     }
     const localKeys = map === "town"
-      ? [...used, "player", "shadow", "gull", "footprint", "marker"]
+      ? [...used, "player", "shadow", "gull", "footprint", "marker", ...Object.keys(SURF_SPRITES)]
       : [...used].filter((key) => !Object.hasOwn(town, key));
     expect(Object.keys(atlas).sort(), map).toEqual(localKeys.sort());
   }

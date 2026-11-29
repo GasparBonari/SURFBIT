@@ -1,7 +1,9 @@
 import type { MapDef } from "./maps/types";
 
 export type Ambience = MapDef["ambience"];
-export type SoundCue = "interact" | "add-to-cart";
+export type SoundCue = "interact" | "add-to-cart" | "surf-token" | "wipeout";
+/** Surf session controls from the UI: paddle out from the beach, end the ride, ride again, or return to the beach. */
+export type SurfAction = "start" | "end" | "again" | "leave";
 
 /** Phaser-free events for world controls and audio. */
 type Events = {
@@ -11,6 +13,7 @@ type Events = {
   travel: { map: string; spawn: string };
   ambience: Ambience | null;
   sound: SoundCue;
+  surf: SurfAction;
 };
 
 type Handler<T> = (payload: T) => void;

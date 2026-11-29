@@ -10,6 +10,7 @@ import { ProductModal } from "@/components/ProductModal";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { StoreDirectory } from "@/components/StoreDirectory";
 import { SurfboardConfigurator } from "@/components/SurfboardConfigurator";
+import { SurfSession } from "@/components/SurfSession";
 import { WorldClient } from "./World";
 import styles from "./page.module.css";
 
@@ -40,6 +41,7 @@ export default async function Home() {
       <DialogBox />
       <ProductModal />
       <SurfboardConfigurator />
+      <SurfSession />
       <noscript>
         <div className={styles.fallback}>
           <div className={`sb-panel ${styles.notice}`}>

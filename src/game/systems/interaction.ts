@@ -40,6 +40,7 @@ function getPrompt(action: PromptAction): Prompt {
   switch (action.kind) {
     case "product": return { verb: "Inspect", label: action.productId };
     case "configure-board": return { verb: "Design", label: action.label };
+    case "surf": return { verb: "Surf", label: action.label };
     case "read": return { verb: "Read", label: action.title };
     case "talk": return { verb: "Talk", label: action.name };
   }

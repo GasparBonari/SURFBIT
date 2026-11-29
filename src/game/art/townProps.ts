@@ -147,7 +147,7 @@ function towel(ctx: Ctx, x: number, fabric: string, stripe: string) {
   }
 }
 
-function rockFace(ctx: Ctx, x: number, y: number, w: number, h: number) {
+export function rockFace(ctx: Ctx, x: number, y: number, w: number, h: number) {
   for (let row = 0; row < h; row++) {
     const foot = Math.max(0, row - h + 3);
     const left = Math.max(0, Math.ceil((h - row * 2) / 3)) + foot;

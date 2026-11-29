@@ -71,6 +71,8 @@ src/
 │   ├── settings.ts           ✅ audio, reduced motion, player appearance and town lighting, persisted
 │   ├── settings.test.ts      ✅ hydration of legacy settings, saved appearances and town lighting
 │   ├── playerAppearance.ts   ✅ appearance options and persisted choice validation
+│   ├── surf.ts               ✅ surf session phase, score, result and the persisted best score
+│   ├── surf.test.ts          ✅ best score hydration and ride results
 │   ├── ui.ts                 ✅ prompt, product modal, dialog, panels, location, and travel readiness
 │   └── catalog.ts            ✅ client copy of products, keyed by handle
 ├── telemetry/                   first-party instrumentation
@@ -91,6 +93,7 @@ src/
 │   │   ├── shopDisplays.ts   ✅ shop racks, shelves, mannequins and display tables
 │   │   ├── workshopProps.ts  ✅ Workshop stations, shaping lights, foam dust and displays
 │   │   ├── beachClubProps.ts ✅ Beach Club window, lighting, café furnishings and stations
+│   │   ├── surf.ts           ✅ surf session sheets: wave, whitewater, curl, board, hazards, spray, splash
 │   │   ├── motifs.ts         ✅ shared surfboard, shirt and wave-mark drawing
 │   │   ├── buildingRoofs.ts  ✅ roof silhouettes, thatch and tile patterns
 │   │   └── buildings.ts      ✅ shop façades, cottage fronts and signage
@@ -100,9 +103,11 @@ src/
 │   ├── maps/                 ✅ MapDef types, builders, tests, reference town and lazy interiors
 │   │                         ✅ Boards, Wear, Gear, Goods, Workshop and Beach Club interiors + catalog and station reachability tests
 │   ├── scenes/               ✅ BootScene, MapScene ground, objects and player camera
+│   │                         ✅ SurfScene and keys.ts for scene hand-offs
 │   ├── systems/              ✅ Player, collision and its unit tests, object placement, ambient animation, interaction
 │   │                         ✅ NPC movement, shared character sprites, and conversations.ts for ambient chatter
 │   │                         ✅ daylight.ts and tests for the town lighting cycle
+│   │                         ✅ surfRide.ts rules and tests, surfView.ts rendering for the surf session
 │   ├── audio.ts              ✅ Web Audio ambience, shop music and UI cues
 │   └── WorldClient.tsx       ✅ React component that mounts Phaser
 └── components/                  React UI
@@ -115,6 +120,7 @@ src/
     ├── ProductArt.tsx         ✅ photos and fallback illustrations (with CSS module)
     ├── ProductPurchase.tsx    ✅ variant selection, quantity, and add-to-cart (with CSS module)
     ├── SurfboardConfigurator.tsx ✅ Workshop design dialog (with CSS module)
+    ├── SurfSession.tsx        ✅ surf intro, ride score bar and result dialogs (with CSS module)
     ├── SurfboardPreview.tsx  ✅ live pixel deck and rail preview
     ├── surfboardDesign.ts    ✅ shape, dimension, color and artwork options
     ├── StoreHydrator.tsx      ✅ restores cart and settings after the first client render
@@ -225,6 +231,7 @@ export type Interaction =
   | { kind: "exit"; target: MapKey; spawn: string }    // interior exit mat
   | { kind: "product"; productId: string }             // product handle
   | { kind: "configure-board"; label: string }         // board design station
+  | { kind: "surf"; label: string }                    // surf session start
   | { kind: "read"; title: string; text: string[] }    // signs, posters
   | { kind: "talk"; name: string; lines: string[] };   // NPCs
 
@@ -454,6 +461,33 @@ publishes its `upcomingStoreName` entries to `useUI`, and the directory uses
 `worldReady` to enable travel once the scene can handle it. Choosing **Walk there**
 closes the panel and emits a travel request for the shop's `from-<shop>` spawn.
 
+## Surf session
+
+The boards stuck in the beach sand use `{ kind: "surf", label: "the waves" }`.
+Activating them opens the React intro (`panel: "surf"`). **Paddle out** emits
+`gameEvents.emit("surf", "start")`. MapScene fades out, launches `SurfScene`
+with the world clock, and sleeps. Sleeping keeps the player's position, NPCs
+and lighting state. `worldReady` stays false while the town sleeps, so the
+directory can't start travel, and the joystick follows `useSurf` instead.
+
+`systems/surfRide.ts` holds the rules with no Phaser or React. The curl peels
+right at a speed that grows over the ride. Higher on the face is faster.
+Pushing right adds speed and pulling left stalls. Past the shoulder the
+rider can't outrun the wave. Distance scores double within the pocket gap.
+Hazards come from a seeded RNG ahead of the rider. Tokens add points, kelp
+slows the board, and rocks or the curl end the ride. `systems/surfView.ts`
+draws the ride with world-anchored tile sprites: the shared water tiles,
+the wave face and the whitewater. It draws the rider from `surferLook`.
+Daylight runs with no fixtures, so the town's lighting carries over.
+
+`useSurf` holds the phase (`off`, `riding`, `result`), score, seconds left and
+pocket flag for the HUD. It persists only the best score. The ride pauses
+while any overlay is open. Esc or **End ride** emits `end`. The result dialog
+emits `again` (the scene restarts) or `leave`. On `leave`, SurfScene wakes
+MapScene with the updated world clock and stops. MapScene fades in, restores
+the location name and re-enables the world. Tokens, wipeouts and finishing
+play `surf-token`, `wipeout` and the add-to-cart cue.
+
 ## Audio
 
 The root layout mounts `StoreAudio`. Its Web Audio context unlocks on the first
@@ -506,3 +540,4 @@ if you change your mind.
 | D17 | **Export static production art as a tileset and per-map PNG/JSON atlases** | BootScene registers the town sheets and the shared player and effects under their existing texture keys and frame numbers. Shop travel registers the destination atlas on demand. The tileset PNG follows `TILE_NAMES`. Regenerate it when that list changes so the exported tiles and map indices stay in sync. The shoreline stays generated from the map per D15. |
 | D18 | **The town ocean has no ambient surfer sprites** | The owner asked to remove the bobbing riders from the water. |
 | D19 | **Goods, Workshop and Beach Club open as shops** (owner, 2026-11-27; roadmap Phase B) | Goods is a regular lifestyle shop. The Workshop is exhibit-first: five readable shaping stations and a materials wall, plus a small shop (repair kit, class, blank, board sock, fin plugs); the board configurator stays in Phase 7. SPEC §4 calls the Beach Club a social, informational area, not a traditional shop: it keeps its club content (surf guide, events, brand story, beach kit tips) and also sells surf lessons, board rentals, a season pass and coffee as ordinary catalog products, which gives the portfolio a services and booking case. Briefs: SCENES.md §8–10. |
+| D20 | **The surf mini-game is its own Phaser scene in the three-quarter view** (roadmap 7.5) | A side-on wave would break the world's single perspective (ART_DIRECTION.md → Pixel rules). A separate scene keeps ride rules and hazards out of `MapDef` and MapScene. Sleeping the town instead of restarting it returns the player to the same spot. The rider texture is drawn at runtime like the player's, so it always matches the chosen appearance. The best score lives in the browser only. |

@@ -18,7 +18,7 @@ export interface Dialog {
   index: number;
 }
 
-export type Panel = "cart" | "directory" | "settings" | "board-configurator" | null;
+export type Panel = "cart" | "directory" | "settings" | "board-configurator" | "surf" | null;
 
 interface UIState {
   location: { key: string; name: string };

@@ -305,7 +305,22 @@ traditional shop", so record this as a decision.
     read stations remain reachable. Compare the workshop screenshot with the
     scene brief and the Boards interior reference.
 
-Other ideas: Easter eggs · surf mini-game
+- [x] **7.5 Surf mini-game**
+  - Do: make the boards stuck in the beach sand a Surf spot that opens an
+    optional surf session. Keep the world's three-quarter view and ride a
+    peeling wave: steer up and down the face, speed up or stall to stay just
+    ahead of the whitewater, and collect wave-mark tokens while avoiding
+    rocks and kelp. Riding in the pocket doubles points. A ride lasts up to
+    45 seconds and ends early on a wipeout. Show score and time in the HUD,
+    then a result with the best score saved in the browser and choices to
+    ride again or return to the beach.
+  - Accept: keyboard and touch can start, steer, end, replay and leave a
+    session. Opening the cart, directory or settings pauses the ride. Every
+    product stays reachable without surfing. The surfer wears the player's
+    appearance and the town's current lighting. Leaving returns the player
+    beside the boards with the day cycle still running. Reduced motion
+    removes spray, shimmer, shake and fades but keeps the game playable.
+    Compare the wave's water and foam colors with `beach-town.webp`.
 
 ---
 
@@ -369,3 +384,4 @@ Other ideas: Easter eggs · surf mini-game
 - 2026-11-27 — Step 7.2 follow-up. Added nighttime lighting to the six shopfronts, both cottages, and the Beach Club deck bulbs. Compared the day and night views with the town reference and verified the lighting cycle, fixed modes, and reduced motion in Chromium.
 - 2026-11-27 — Step 7.3 follow-up. Made overhead speech bubbles and text more compact by capping their screen scale at 2×. Checked the result against the owner's screenshot and verified desktop and touch dialogue in Chromium.
 - 2026-11-29 — Step 7.4 complete. Opened a live surfboard configurator from the Workshop chalkboard, with shape, dimensions, color, artwork and draft reset. Verified keyboard, touch and shop travel in Chromium and compared the room with the Workshop brief and Boards reference.
+- 2026-11-29 — Step 7.5 complete. Turned the boards in the beach sand into a surf session with a peeling wave, a pocket bonus, tokens, rocks and kelp, and a saved best score. Verified keyboard and touch starts, steering, ending, replays and returns, pausing for overlays, night lighting and reduced motion in Chromium.

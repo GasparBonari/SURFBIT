@@ -134,7 +134,7 @@ const def: MapDef = {
     { type: "prop", prop: "stringLights", x: 42, y: 24 },
     { type: "prop", prop: "stringLights", x: 45, y: 24 },
     { type: "prop", prop: "stringLights", x: 48, y: 24 },
-    { type: "prop", prop: "boardsInSand", x: 24, y: 31 },
+    { type: "prop", prop: "boardsInSand", x: 24, y: 31, interact: { kind: "surf", label: "the waves" } },
     { type: "prop", prop: "volleyballNet", x: 2, y: 38 },
     {
       type: "npc", id: "tali", x: 25, y: 17, behavior: "idle", facing: "right", name: "Tali",
@@ -160,7 +160,10 @@ const def: MapDef = {
     {
       type: "npc", id: "leo", x: 34, y: 33, behavior: "wander", name: "Leo",
       look: SURFER_LOOK,
-      lines: ["Just waxed this one at Boards. The fish shapes go fast on small days."],
+      lines: [
+        "Just waxed this one at Boards. The fish shapes go fast on small days.",
+        "Grab one of the boards stuck in the sand and paddle out. Stay just ahead of the whitewater.",
+      ],
     },
     {
       type: "npc", id: "sol", x: 45, y: 13, behavior: "wander", name: "Sol",
