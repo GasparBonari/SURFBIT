@@ -244,6 +244,36 @@ describe("validateMap", () => {
     });
   });
 
+  describe("beach life", () => {
+    // Rows 2 to 4 are water.
+    const beachMap = (routine: RoutineStop[]) => makeMap({
+      ground: ["......", "......", "~~~~~~", "~~~~~~", "~~~~~~"],
+      objects: [{ type: "npc", id: "surfer", x: 0, y: 0, look: PLAYER_LOOK, behavior: "routine", name: "Surfer", routine }],
+    });
+    const look: RoutineStop = { x: 0, y: 0, action: "look-around", seconds: 3 };
+    const surf: RoutineStop = {
+      x: 2, y: 1, action: "surf", facing: "down", lineup: { x: 4, y: 4 }, ride: { x: 1, y: 4 }, seconds: 30,
+    };
+    const wax: RoutineStop = { x: 3, y: 0, action: "wax", facing: "left", seconds: 10 };
+
+    it("accepts a waxing stop and a surf session over open water", () => {
+      expect(() => validateMap(beachMap([look, wax, surf]))).not.toThrow();
+      expect(() => validateMap(beachMap([look, { ...wax, facing: "down" }]))).not.toThrow();
+    });
+
+    it.each([
+      { routine: [look, { ...wax, facing: "up" as const }], error: "stop 2 needs open ground to the left, right or below" },
+      { routine: [look, { ...wax, x: 0, y: 1, facing: "down" as const }], error: "stop 2 needs open ground" },
+      { routine: [look, { ...surf, lineup: undefined }], error: "stop 2 needs a lineup and a ride exactly when it surfs" },
+      { routine: [look, { ...look, x: 1, lineup: { x: 4, y: 4 } }], error: "stop 2 needs a lineup and a ride exactly when it surfs" },
+      { routine: [look, { ...surf, lineup: { x: 5, y: 1 } }], error: "stop 2 needs open water in straight lines" },
+      { routine: [look, { ...surf, ride: { x: 1, y: 6 } }], error: "stop 2 needs open water in straight lines" },
+      { routine: [look, { ...surf, x: 2, y: 0 }], error: "stop 2 needs open water in straight lines" },
+    ])("rejects $error", ({ routine, error }) => {
+      expect(() => validateMap(beachMap(routine))).toThrow(error);
+    });
+  });
+
   describe("conversations", () => {
     const chat = (turns: ConversationTurn[], ...more: Conversation[]) => makeMap({
       objects: (["a", "b"] as const).map((id, x): MapObject => ({

@@ -18,6 +18,7 @@ import { Interactions, WORLD_INTERACTION } from "../systems/interaction";
 import { Npc } from "../systems/Npc";
 import { Player } from "../systems/Player";
 import { Reactions } from "../systems/reactions";
+import { closestWithin, REMARK_RANGE, surfRemark } from "../systems/remarks";
 import { spawnObjects } from "../systems/objects";
 import { loadMapAtlas, TILESET_KEY } from "../textures";
 import { SURF_SCENE_KEY, type WorldClock } from "./keys";
@@ -138,7 +139,7 @@ export function createMapScene(
         const showEmote = (npc: Npc, kind: EmoteKind) => emotes.show(npc, kind);
         this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object, showEmote)] : []);
         this.reactions = new Reactions(this.npcs, showEmote);
-        if (def.conversations?.length) this.conversations = new Conversations(this, def.conversations, this.npcs, emotes);
+        this.conversations = new Conversations(this, def.conversations ?? [], this.npcs, emotes);
         const talkingNpcs = this.npcs.filter((npc) => npc.definition.lines?.length || this.conversations?.joins(npc));
         this.interactions = new Interactions(this, def.objects, talkingNpcs);
         this.ambient = new Ambient(this, def, ground, animated, player.sprite);
@@ -232,7 +233,10 @@ export function createMapScene(
           } else if (action.kind === "talk") {
             npc?.turnToward(player.sprite);
             const conversation = npc && this.conversations?.dialogFor(npc, this.timeOfDay());
-            useUI.getState().openDialog(conversation ?? action.lines.map((text) => ({ speaker: action.name, text })));
+            const lines = conversation ?? action.lines.map((text) => ({ speaker: action.name, text }));
+            // Someone who just remarked on a ride says it again first, so it can be read at any pace.
+            const remark = npc && this.conversations?.remarkBy(npc);
+            useUI.getState().openDialog(remark ? [{ speaker: action.name, text: remark }, ...lines] : lines);
           } else if (action.kind === "read") {
             useUI.getState().openDialog(action.text.map((text) => ({ speaker: action.title, text })));
           }
@@ -261,6 +265,13 @@ export function createMapScene(
           this.input.keyboard?.resetKeys();
           useUI.getState().setLocation(def.key, def.name);
           reveal();
+          // Whoever watched from the beach says something about the ride, without stopping the player.
+          if (!clock?.result) return;
+          const onShore = this.npcs.filter((npc) => npc.present && !npc.offshore);
+          const speaker = closestWithin(onShore, player.sprite, REMARK_RANGE);
+          if (!speaker) return;
+          speaker.glanceAt(player.sprite);
+          this.conversations?.remark(speaker, surfRemark(clock.result));
         };
 
         events.on(WORLD_INTERACTION, onInteraction);
@@ -316,7 +327,7 @@ export function createMapScene(
         this.interactions?.update(time, this.player.sprite, this.player.direction);
       }
       this.conversations?.update(
-        delta, this.player.sprite, this.transitioning || overlayOpen || reduced, now, this.interactions?.targetNpc,
+        delta, this.player.sprite, { paused: this.transitioning || overlayOpen, reduced }, now, this.interactions?.targetNpc,
       );
       this.emotes?.update(delta, {
         reduced,

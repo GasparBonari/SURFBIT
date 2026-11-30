@@ -1,13 +1,16 @@
 import type Phaser from "phaser";
-import { CHAR_H, SEATED_DROP, type Dir } from "../art/characters";
+import { FLAT_BOARD, WAKE, WAKE_PEAK } from "../art/beachLife";
+import { CHAR_H, KNEEL_DROP, SEATED_DROP, type Dir } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
 import { TILE } from "../art/tiles";
 import type { MapKey, MapObject, TimeOfDay } from "../maps/types";
-import { npcSeatedTextureKey, npcTextureKey, requireTexture } from "../textures";
+import {
+  npcBoardTextureKey, npcKneelingTextureKey, npcSeatedTextureKey, npcTextureKey, npcWaterTextureKey, requireTexture,
+} from "../textures";
 import { Character } from "./character";
 import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
 import type { Reactor } from "./reactions";
-import { Routine, type RoutineBody } from "./routine";
+import { Routine, type RoutineBody, type WaterMode } from "./routine";
 
 type NpcDefinition = Extract<MapObject, { type: "npc" }>;
 
@@ -16,12 +19,23 @@ const HOME_RADIUS = 3 * TILE;
 const VECTORS = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] } as const;
 const DIRECTIONS = Object.values(VECTORS);
 const GLANCE_MS = 1_400;
-
+const WAKE_KEY = "surfWake";
+const WAKE_FRAME_MS = 120;
+const WAX_ANIMATION_RATE = 0.6;
+const STRUM_ANIMATION_RATE = 0.75;
+/** How far the head sits below a standing one on each water sheet. */
+const WATER_DROP: Record<WaterMode, number> = { land: 0, paddle: 11, ride: -2 };
 export class Npc extends Character implements Reactor {
   private readonly home: Point;
   private readonly standingSheet: string;
   private readonly seatedSheet?: string;
+  private readonly kneelingSheet?: string;
+  private readonly waterSheets?: Record<Exclude<WaterMode, "land">, string>;
+  private readonly board?: Phaser.GameObjects.Image;
+  private readonly wake?: Phaser.GameObjects.Sprite;
   private readonly routine?: Routine;
+  private drop = 0;
+  private wakeMs = 0;
   private destination?: Point;
   private pauseMs = 0;
   private blocked: BlockedGrid = [];
@@ -42,10 +56,22 @@ export class Npc extends Character implements Reactor {
     this.standingSheet = standingSheet;
     if (routine) {
       this.routine = new Routine(routine);
-      if (routine.some(({ action }) => action === "sit")) {
-        this.seatedSheet = requireTexture(scene, npcSeatedTextureKey(map, id));
+      const actions = new Set(routine.map(({ action }) => action));
+      if (actions.has("sit")) this.seatedSheet = requireTexture(scene, npcSeatedTextureKey(map, id));
+      if (actions.has("wax")) {
+        this.kneelingSheet = requireTexture(scene, npcKneelingTextureKey(map, id));
+        this.board = scene.add.image(0, 0, requireTexture(scene, npcBoardTextureKey(map, id)))
+          .setOrigin(0.5, 0.5).setDepth(1).setVisible(false);
+      }
+      if (actions.has("surf")) {
+        this.waterSheets = {
+          paddle: requireTexture(scene, npcWaterTextureKey(map, id, "paddle")),
+          ride: requireTexture(scene, npcWaterTextureKey(map, id, "ride")),
+        };
+        this.wake = scene.add.sprite(0, 0, requireTexture(scene, WAKE_KEY), 0).setVisible(false);
       }
     }
+    if (seat) this.drop = SEATED_DROP;
     this.pause(false);
   }
 
@@ -53,8 +79,18 @@ export class Npc extends Character implements Reactor {
     return Boolean(this.definition.seat) || Boolean(this.routine?.seated);
   }
 
+  /** Seated, kneeling or out on the water: holding a pose that turning would break. */
+  private get posed(): boolean {
+    return this.seated || Boolean(this.routine?.kneels) || this.offshore;
+  }
+
   get headY(): number {
-    return this.sprite.y - CHAR_H + (this.seated ? SEATED_DROP : 0);
+    return this.sprite.y - CHAR_H + this.drop;
+  }
+
+  /** Paddling, waiting or riding out on the water, where nobody can talk to them. */
+  get offshore(): boolean {
+    return Boolean(this.routine?.offshore);
   }
 
   get walking(): boolean {
@@ -68,7 +104,7 @@ export class Npc extends Character implements Reactor {
 
   /** Standing around rather than walking or seated. */
   get canGlance(): boolean {
-    if (this.seated) return false;
+    if (this.posed) return false;
     if (this.routine) return this.routine.settled;
     return this.destination === undefined;
   }
@@ -80,7 +116,7 @@ export class Npc extends Character implements Reactor {
 
   turnToward(player: Point) {
     this.glance = undefined;
-    if (this.seated) return;
+    if (this.posed) return;
     this.face(player.x - this.sprite.x, player.y - this.sprite.y);
     this.pause(false);
   }
@@ -115,6 +151,7 @@ export class Npc extends Character implements Reactor {
         this.routine.settle(this.body, blocked, time);
         this.stand();
       } else this.routine.update(delta, this.body, blocked, time);
+      this.updateWake(paused ? 0 : delta, reduced);
       return;
     }
     if (this.definition.behavior === "idle") {
@@ -160,6 +197,22 @@ export class Npc extends Character implements Reactor {
     if (next.x === this.destination.x && next.y === this.destination.y) this.pause();
   }
 
+  /** The little wave under a riding surfer, curling the way they ride. */
+  private updateWake(delta: number, reduced: boolean) {
+    const { wake } = this;
+    if (!wake) return;
+    const riding = !reduced && this.routine?.surfPhase === "ride";
+    wake.setVisible(riding);
+    if (!riding) return;
+    this.wakeMs += delta;
+    const left = this.direction === "left";
+    const peak = WAKE_PEAK / WAKE.w;
+    wake.setFlipX(left).setOrigin(left ? 1 - peak : peak, 1)
+      .setPosition(Math.round(this.sprite.x), Math.round(this.sprite.y) + 2)
+      .setDepth(this.sprite.depth - 0.5)
+      .setFrame(Math.floor(this.wakeMs / WAKE_FRAME_MS) % WAKE.frames);
+  }
+
   private readonly body: RoutineBody = {
     position: this.sprite,
     step: (target, distance, animationRate) => {
@@ -186,13 +239,50 @@ export class Npc extends Character implements Reactor {
     sit: ({ x, y }, facing) => {
       this.facing = facing;
       if (this.seatedSheet) this.useSheet(this.seatedSheet);
+      this.drop = SEATED_DROP;
       this.place(x, y);
       // Seat feet share the furniture's depth; sit in front of the backrest.
       this.sprite.setDepth(y + 1);
     },
     rise: ({ x, y }) => {
       this.useSheet(this.standingSheet);
+      this.drop = 0;
+      this.board?.setVisible(false);
       this.place(x, y);
+    },
+    kneel: (facing) => {
+      this.facing = facing;
+      if (this.kneelingSheet) this.useSheet(this.kneelingSheet);
+      this.drop = KNEEL_DROP;
+      const [dx, dy] = VECTORS[facing];
+      // The board lies beside the knees with its near end under the hands.
+      this.board?.setFlipX(facing === "left").setVisible(true).setPosition(
+        Math.round(this.sprite.x + dx * (FLAT_BOARD.w / 2 + 3)),
+        Math.round(this.sprite.y - 2 + dy * 4),
+      );
+    },
+    work: () => {
+      if (this.routine?.kneels) this.animate(WAX_ANIMATION_RATE);
+      else if (this.routine?.seated && this.definition.look.guitar) this.animate(STRUM_ANIMATION_RATE);
+    },
+    wade: (mode) => {
+      this.useSheet(mode === "land" || !this.waterSheets ? this.standingSheet : this.waterSheets[mode]);
+      this.setShadowVisible(mode === "land");
+      this.drop = WATER_DROP[mode];
+    },
+    glide: (target, distance, animationRate) => {
+      const { x, y } = this.sprite;
+      const dx = target.x - x;
+      const dy = target.y - y;
+      const length = Math.hypot(dx, dy);
+      if (length <= distance) {
+        this.place(target.x, target.y);
+        this.stand();
+        return true;
+      }
+      this.face(dx, dy);
+      this.walk(x + dx * distance / length, y + dy * distance / length, animationRate);
+      return false;
     },
     place: ({ x, y }) => this.place(x, y),
     hide: () => {

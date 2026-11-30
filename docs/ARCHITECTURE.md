@@ -85,7 +85,7 @@ src/
 │   │   ├── canvas.ts         ✅ makeCanvas, rect, px, ellipse, box, rng, shade
 │   │   ├── font.ts           ✅ 3×5 pixel font for in-world signs
 │   │   ├── tiles.ts          ✅ tileset generator, TILE_NAMES, LEGEND
-│   │   ├── characters.ts     ✅ character spritesheets, autoOutline, shadow
+│   │   ├── characters.ts     ✅ character spritesheets (standing, seated, kneeling, on the water), autoOutline, shadow
 │   │   ├── props.ts          ✅ PROPS registry, shared props and interaction marker
 │   │   ├── townProps.ts      ✅ town foliage, fixtures, beach props, gull and footprints
 │   │   ├── shore.ts          ✅ smooth coastline overlay (wet sand, swash, surf lines)
@@ -93,6 +93,7 @@ src/
 │   │   ├── shopDisplays.ts   ✅ shop racks, shelves, mannequins and display tables
 │   │   ├── workshopProps.ts  ✅ Workshop stations, shaping lights, foam dust and displays
 │   │   ├── beachClubProps.ts ✅ Beach Club window, lighting, café furnishings and stations
+│   │   ├── beachLife.ts      ✅ fire pit, driftwood logs, flames, ride wake and the waxing board
 │   │   ├── surf.ts           ✅ surf session sheets: wave, whitewater, curl, board, hazards, spray, splash
 │   │   ├── motifs.ts         ✅ shared surfboard, shirt and wave-mark drawing
 │   │   ├── buildingRoofs.ts  ✅ roof silhouettes, thatch and tile patterns
@@ -110,6 +111,7 @@ src/
 │   │                         ✅ emotes.ts emote balloons and reactions.ts glances and passing waves, with tests
 │   │                         ✅ daylight.ts and tests for the town lighting cycle
 │   │                         ✅ surfRide.ts rules and tests, surfView.ts rendering for the surf session
+│   │                         ✅ remarks.ts and tests for what townsfolk say after a ride
 │   ├── audio.ts              ✅ Web Audio ambience, shop music and UI cues
 │   └── WorldClient.tsx       ✅ React component that mounts Phaser
 └── components/                  React UI
@@ -258,10 +260,13 @@ export type MapObject =
       routine?: RoutineStop[]; name: string; lines?: string[] };
 
 export interface RoutineStop {
-  x: number; y: number;                         // stand tile, furniture tile for "sit", doorway for "leave"
-  action: "stand" | "browse" | "look-around" | "sit" | "leave";
+  x: number; y: number;                         // stand tile, furniture tile for "sit", doorway for "leave",
+                                                // sand at the water's edge for "surf"
+  action: "stand" | "browse" | "look-around" | "sit" | "leave" | "wax" | "surf";
   facing?: Dir;                                 // required except for "look-around" and "leave"
   seat?: { x: number; y: number };              // "sit" only, as for seated NPCs
+  lineup?: { x: number; y: number };            // "surf" only: water tile where the surfer waits for a wave
+  ride?: { x: number; y: number };              // "surf" only: water tile where a ride ends
   seconds: number;
   times?: TimeOfDay[];                          // when the stop is in the loop; all times by default
   pace?: "walk" | "jog";                        // jog doubles the speed of the walk here
@@ -296,7 +301,10 @@ duration and a facing (except `look-around` and `leave`), and at least one
 stop for every time of day. A `times` list can't be empty. Standing stops must be open tiles
 that are not spawns or other NPCs' homes. Sit stops need solid furniture and
 a seat offset like seated NPCs. Leave stops must be a building door or a tile
-of an `enter` or `exit` prop. Every stop must be reachable from home.
+of an `enter` or `exit` prop. Wax stops face left, right or down onto an open
+tile for the board. Surf stops, and only surf stops, name a `lineup` and a
+`ride` tile; straight paddles between the sand, the lineup and the ride must
+cross only water (`~`). Every stop must be reachable from home.
 `buildGround` and `buildBlocked` expect valid map data. Autotiling uses adjacent
 tiles within the map and picks terrain variants deterministically by cell
 coordinates.
@@ -357,7 +365,7 @@ or their exact color values.
 
 For shared dialogue, add a string map property `conversations` containing
 JSON, for example `[{"times":["day"],"turns":[{"speaker":"tali","text":"Boards first?"},{"speaker":"rui","text":"See you there."}]}]`.
-Routine stops in an NPC's `data` take the same `times` and `pace` fields as the map types.
+Routine stops in an NPC's `data` take the same `times`, `pace`, `lineup` and `ride` fields as the map types.
 
 For example, set the `data` property on a `spawn` point named `door` to
 `{"facing":"up"}`. Include the spawn keys used by the map's entry points.
@@ -453,6 +461,18 @@ looks and prop tints, then run `npm run check`.
   scheduled, then steps out of the same doorway once it is clear. A stop that
   is the only one at the current time is held without walking. `pace: "jog"`
   walks to that stop at 56 px/s with a faster stride.
+- `wax` kneels on the stop tile with the kneeling sheet (`npc:<map>:<id>:kneeling`)
+  and lays the look's board flat beside the knees (`npc:<map>:<id>:board`,
+  depth 1). The hands rub the board until the stop ends, then the NPC stands
+  and picks it up. A seated NPC whose look has a `guitar` strums the same way.
+- `surf` walks to the sand at the water's edge, faces the water for 1.2 s,
+  then paddles straight out to the `lineup` at 18 px/s on the paddle sheet,
+  sits on the board for 3 to 6 s, stands on the ride sheet and rides to the
+  `ride` tile at 36 px/s over a small breaking wave (`surfWake`), and paddles
+  back. Water sheets hide the shadow. When the stop's time is up or the
+  schedule moves on, the surfer finishes the ride in progress and paddles in
+  to the sand before walking on. Offshore surfers can't be talked to and
+  don't glance. Reduced motion brings a surfer back to the sand at once.
 - When a map opens, each routine NPC starts at its first stop for the current
   time of day (seated on a free side of furniture, or already inside for
   `leave`), so returning from a shop at night doesn't replay everyone walking
@@ -469,6 +489,9 @@ over the camera, then draws each building's atlas lighting layer and a cached
 pixel glow at each prop's `lightSources` sprite coordinates. The art exporter
 draws each façade's lighting with the same layout as its daylight sprite.
 Interaction markers and speech bubbles render above the lighting layers.
+A prop light of kind `fire` adds a wide warm halo and the `fireFlames` strip
+(130 ms per frame, still under reduced motion). Both fade in with the other
+glows, so the beach fire pit is cold by day and burns after sunset.
 The settings store saves Cycle, Day or Night. Cycle uses steady daylight
 when reduced motion is active, and fixed Day and Night apply immediately.
 
@@ -510,6 +533,11 @@ day, and only once every speaker is out and not walking. Talk opens the
 speaker's exchange for the current time. If they have none, Talk uses their own
 `lines`, or their first exchange if they have no lines.
 
+`Conversations.remark` puts a one-off line in the same bubble, ahead of any
+exchange, for 4.5 s. It shows under reduced motion too, and open overlays
+pause its timer. For 30 s, Talk on that NPC opens the remark before their
+usual dialog.
+
 ### Emotes and reactions
 
 `Emotes` draws one balloon per NPC from the shared `emote` strip in the town
@@ -524,8 +552,8 @@ An NPC standing around (idle, a wanderer between walks, or a routine NPC at a
 stop that isn't a seat) turns to look at the player who comes within two tiles,
 for 1.4 s, then returns to its previous facing. Each NPC waits 6 s before
 glancing again. When two NPCs come within 1.75 tiles and at least one is
-walking, both wave half the time, and that pair then waits 30 s. Seated NPCs never
-glance. Open overlays and reduced motion pause reactions, and talking to an NPC
+walking, both wave half the time, and that pair then waits 30 s. Seated,
+kneeling and offshore NPCs never glance. Open overlays and reduced motion pause reactions, and talking to an NPC
 cancels its glance.
 
 The canvas is in the Tab order with a screen-reader description of the controls.
@@ -571,7 +599,10 @@ pocket flag for the HUD. It persists only the best score. The ride pauses
 while any overlay is open. Esc or **End ride** emits `end`. The result dialog
 emits `again` (the scene restarts) or `leave`. On `leave`, SurfScene wakes
 MapScene with the updated world clock and stops. MapScene fades in, restores
-the location name and re-enables the world. Tokens, wipeouts and finishing
+the location name and re-enables the world. The wake data carries the last
+ride's result, and the nearest townsperson on the sand within six tiles
+glances at the player and remarks on the score (`systems/remarks.ts`) in the
+chatter bubble. Nothing waits for it. Tokens, wipeouts and finishing
 play `surf-token`, `wipeout` and the add-to-cart cue.
 
 ## Audio
@@ -624,6 +655,6 @@ if you change your mind.
 | D15 | **The town coast is a generated overlay, not foam tiles** | A tile grid can only step the shore one tile at a time, which read as a staircase with mismatched wet-sand bands. A per-pixel distance from a line through the step corners gives the reference's smooth diagonal and parallel surf lines. Collision and the map format stay tile-based; maps whose water doesn't form one east-reaching run fall back to the foam tiles. |
 | D16 | **No Shopify: the mock provider is the store** (2026-11-27) | SURFBIT is a portfolio site. A free Shopify development store is always password-protected and takes test orders only, and no public mock commerce API has surf products. The mock catalog keeps every product browsable and the demo checkout open to every visitor. The Phase 5 Shopify provider was removed; it's in git history (step 5.1) if a real store is ever needed. |
 | D17 | **Export static production art as a tileset and per-map PNG/JSON atlases** | BootScene registers the town sheets and the shared player and effects under their existing texture keys and frame numbers. Shop travel registers the destination atlas on demand. The tileset PNG follows `TILE_NAMES`. Regenerate it when that list changes so the exported tiles and map indices stay in sync. The shoreline stays generated from the map per D15. |
-| D18 | **The town ocean has no ambient surfer sprites** | The owner asked to remove the bobbing riders from the water. |
+| D18 | **The town ocean has no ambient surfer sprites** | The owner asked to remove the bobbing riders from the water. Step 7.9 adds one routine NPC who carries a board in from the sand, paddles out, rides and comes back on a schedule. It is part of the town's life, not decoration looping in the water. |
 | D19 | **Goods, Workshop and Beach Club open as shops** (owner, 2026-11-27; roadmap Phase B) | Goods is a regular lifestyle shop. The Workshop is exhibit-first: five readable shaping stations and a materials wall, plus a small shop (repair kit, class, blank, board sock, fin plugs); the board configurator stays in Phase 7. SPEC §4 calls the Beach Club a social, informational area, not a traditional shop: it keeps its club content (surf guide, events, brand story, beach kit tips) and also sells surf lessons, board rentals, a season pass and coffee as ordinary catalog products, which gives the portfolio a services and booking case. Briefs: SCENES.md §8–10. |
 | D20 | **The surf mini-game is its own Phaser scene in the three-quarter view** (roadmap 7.5) | A side-on wave would break the world's single perspective (ART_DIRECTION.md → Pixel rules). A separate scene keeps ride rules and hazards out of `MapDef` and MapScene. Sleeping the town instead of restarting it returns the player to the same spot. The rider texture is drawn at runtime like the player's, so it always matches the chosen appearance. The best score lives in the browser only. |

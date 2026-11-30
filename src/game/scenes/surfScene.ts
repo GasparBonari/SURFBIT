@@ -72,8 +72,10 @@ export function createSurfScene(phaser: typeof Phaser, reportError: (error: unkn
       const leave = () => {
         if (this.leaving) return;
         this.leaving = true;
+        // Read before shutdown clears the session.
+        const result = useSurf.getState().result ?? undefined;
         const wake = () => {
-          const data: WorldClock = { elapsed: this.worldElapsed };
+          const data: WorldClock = { elapsed: this.worldElapsed, result };
           this.scene.wake(MAP_SCENE_KEY, data);
           this.scene.stop();
         };

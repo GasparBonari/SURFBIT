@@ -5,12 +5,17 @@ import { P } from "./palette";
 export const CHAR_W = 16;
 export const CHAR_H = 32;
 export const SEATED_DROP = 4;
+export const KNEEL_DROP = 6;
 export const DIRS = ["down", "left", "right", "up"] as const;
 export type Dir = (typeof DIRS)[number];
 
 const POSES = ["stand", "stepA", "stepB"] as const;
 type Pose = (typeof POSES)[number];
 type DrawDir = Exclude<Dir, "left">;
+/** Standing and walking, seated on furniture, or kneeling on the ground. */
+export type Posture = "stand" | "seated" | "kneel";
+/** Out on the water: lying on the board to paddle (sitting on it between strokes), or standing up to ride. */
+export type WaterPose = "paddle" | "ride";
 
 interface Hat {
   style: "cap" | "backwardCap" | "straw" | "bucket";
@@ -39,6 +44,8 @@ export interface Look {
   board?: string;
   /** Work apron over the shirt, in this color. */
   apron?: string;
+  /** Guitar in this color: slung on the back while walking, played across the lap when seated. */
+  guitar?: string;
 }
 
 /** Adds a 1px outline around every opaque pixel in a region. */
@@ -116,6 +123,23 @@ function drawSeatedLegs(ctx: Ctx, look: Look, side: boolean) {
   }
 }
 
+/** Drawn after the kneeling drop: knees on the sand with the shins folded under. */
+function drawKneelingLegs(ctx: Ctx, look: Look, dir: DrawDir) {
+  const shorts = look.wetsuit ? look.shirt : look.shorts;
+  const legs = look.wetsuit ? look.shirt : look.skin;
+  const sole = look.barefoot ? shade(look.skin, -0.17) : look.shoes ?? P.navy;
+  rect(ctx, 4, 21, 8, 3, shorts);
+  rect(ctx, 5, 23, 6, 1, shade(shorts, -0.25));
+  if (dir === "right") {
+    rect(ctx, 9, 22, 3, 2, shorts);
+    rect(ctx, 3, 24, 10, 1, legs);
+    px(ctx, 2, 24, sole);
+    return;
+  }
+  rect(ctx, 4, 24, 3, 1, dir === "up" ? sole : legs);
+  rect(ctx, 9, 24, 3, 1, dir === "up" ? sole : legs);
+}
+
 function drawBackpack(ctx: Ctx, color: string, dir: DrawDir, y: number) {
   if (dir === "down") {
     rect(ctx, 5, y + 1, 1, 5, P.woodDark);
@@ -133,7 +157,8 @@ function drawBackpack(ctx: Ctx, color: string, dir: DrawDir, y: number) {
   if (dir === "right") rect(ctx, 7, y, 1, 5, P.woodDark);
 }
 
-function drawTorso(ctx: Ctx, look: Look, dir: DrawDir, pose: Pose, bob: number) {
+/** `reach` swaps the hanging arms for hands working in front of the body, shifted by that many pixels. */
+function drawTorso(ctx: Ctx, look: Look, dir: DrawDir, pose: Pose, bob: number, reach?: number) {
   const y = 14 + bob;
   rect(ctx, 5, y, 6, 2, look.shirt);
   rect(ctx, 4, y + 2, 8, 20 - y, look.shirt);
@@ -151,6 +176,10 @@ function drawTorso(ctx: Ctx, look: Look, dir: DrawDir, pose: Pose, bob: number) 
 
   // Wetsuits have long sleeves; only the hands show.
   const sleeve = look.wetsuit ? 5 : 3;
+  if (reach !== undefined && dir !== "up") {
+    drawReachingArms(ctx, look, dir, y, reach);
+    return;
+  }
   const swing = pose === "stepA" ? -1 : pose === "stepB" ? 1 : 0;
   if (dir === "right") {
     const x = look.board ? 9 : 9 + swing;
@@ -164,6 +193,64 @@ function drawTorso(ctx: Ctx, look: Look, dir: DrawDir, pose: Pose, bob: number) 
     rect(ctx, 12, y + 4, 2, 3 - swing, look.skin);
     if (look.wetsuit) rect(ctx, 12, y + 4, 2, 2 - swing, look.shirt);
   }
+}
+
+function drawReachingArms(ctx: Ctx, look: Look, dir: Exclude<DrawDir, "up">, y: number, reach: number) {
+  const forearm = look.wetsuit ? look.shirt : look.skin;
+  if (dir === "right") {
+    rect(ctx, 9, y + 2, 3, 3, look.shirt);
+    rect(ctx, 11, y + 4, 2, 2, forearm);
+    rect(ctx, 12 + reach, y + 6, 2, 2, look.skin);
+    return;
+  }
+  rect(ctx, 3, y + 2, 2, 3, look.shirt);
+  rect(ctx, 11, y + 2, 2, 3, look.shirt);
+  rect(ctx, 4 + reach, y + 5, 2, 3, forearm);
+  rect(ctx, 10 - reach, y + 5, 2, 3, forearm);
+  rect(ctx, 4 + reach, y + 7, 2, 1, look.skin);
+  rect(ctx, 10 - reach, y + 7, 2, 1, look.skin);
+}
+
+/** On the back for walking: the neck shows over a shoulder, the body behind the torso. */
+function drawSlungGuitar(ctx: Ctx, color: string, dir: DrawDir, bob: number, front: boolean) {
+  const neck = P.woodDeep;
+  if (dir === "up") {
+    if (!front) return;
+    rect(ctx, 8, 9 + bob, 1, 9, neck);
+    ellipse(ctx, 8, 20 + bob, 3, 3, color);
+    rect(ctx, 6, 19 + bob, 4, 1, shade(color, 0.25));
+    px(ctx, 8, 21 + bob, P.woodDeep);
+    return;
+  }
+  if (dir === "right") {
+    if (front) return;
+    rect(ctx, 3, 6 + bob, 1, 12, neck);
+    ellipse(ctx, 3, 19 + bob, 2, 3, color);
+    return;
+  }
+  if (!front) {
+    rect(ctx, 12, 8 + bob, 1, 7, neck);
+    return;
+  }
+  for (let i = 0; i < 6; i++) px(ctx, 5 + i, 15 + bob + i, P.woodDark); // strap across the chest
+}
+
+/** Across the lap with the neck to the right; `strum` moves the picking hand. */
+function drawPlayedGuitar(ctx: Ctx, look: Look, color: string, dir: DrawDir, strum: number) {
+  if (dir === "up") {
+    rect(ctx, 0, 15, 3, 1, P.woodDeep);
+    return;
+  }
+  const side = dir === "right";
+  const cx = side ? 9 : 6;
+  // A dark rim keeps the body readable against any shirt.
+  ellipse(ctx, cx, 19, 4, 3, P.woodDark);
+  ellipse(ctx, cx, 19, 3, 2, color);
+  rect(ctx, cx - 2, 18, 3, 1, shade(color, 0.25));
+  px(ctx, cx, 19, P.woodDeep);
+  for (let i = 0; i < 5; i++) px(ctx, cx + 3 + i, 18 - Math.floor(i / 2), P.woodDeep);
+  rect(ctx, Math.min(cx + 6, 13), 15, 2, 2, look.skin);
+  rect(ctx, cx - 1, 17 + [0, 2, 1][strum], 2, 2, look.skin);
 }
 
 function drawApron(ctx: Ctx, color: string, dir: DrawDir, y: number) {
@@ -359,7 +446,7 @@ function drawHead(ctx: Ctx, look: Look, dir: DrawDir, bob: number) {
   if (look.hat) drawHat(ctx, look.hat, dir, y - 2);
 }
 
-function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose: Pose, seated: boolean) {
+function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose: Pose, posture: Posture, column: number) {
   const facing = dir === "left" ? "right" : dir;
   const bob = pose === "stand" ? 0 : 1;
 
@@ -370,28 +457,161 @@ function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose:
     ctx.scale(-1, 1);
   }
 
-  if (seated) {
+  // A board set down to wax is drawn on the sand, not under the arm.
+  const figure = posture === "kneel" ? { ...look, board: undefined } : look;
+  if (posture === "seated") {
     drawSeatedLegs(ctx, look, facing === "right");
     ctx.translate(0, SEATED_DROP);
+  } else if (posture === "kneel") {
+    ctx.translate(0, KNEEL_DROP);
+    drawKneelingLegs(ctx, look, facing);
   } else {
     drawLegs(ctx, look, facing === "right", pose);
   }
-  if (facing === "up") drawCarriedBoard(ctx, look, facing, bob);
-  drawTorso(ctx, look, facing, pose, bob);
-  if (facing !== "up") drawCarriedBoard(ctx, look, facing, bob);
-  drawHead(ctx, look, facing, bob);
+  const played = posture === "seated" ? look.guitar : undefined;
+  if (look.guitar && !played) drawSlungGuitar(ctx, look.guitar, facing, bob, false);
+  if (facing === "up") drawCarriedBoard(ctx, figure, facing, bob);
+  drawTorso(ctx, figure, facing, pose, bob, posture === "kneel" ? [0, 1, -1][column] : undefined);
+  if (look.guitar && !played) drawSlungGuitar(ctx, look.guitar, facing, bob, true);
+  if (played) drawPlayedGuitar(ctx, look, played, facing, column);
+  if (facing !== "up") drawCarriedBoard(ctx, figure, facing, bob);
+  drawHead(ctx, figure, facing, bob);
   ctx.restore();
 }
 
-/** Columns are stand, stepA and stepB. Rows follow DIRS. */
-export function buildCharacterSheet(look: Look, seated = false): HTMLCanvasElement {
+/**
+ * Columns are stand, stepA and stepB. Rows follow DIRS. Seated and kneeling
+ * sheets hold still, except for the hands: strumming a guitar or waxing a board.
+ */
+export function buildCharacterSheet(look: Look, posture: Posture = "stand"): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(CHAR_W * POSES.length, CHAR_H * DIRS.length);
   DIRS.forEach((dir, row) => {
     POSES.forEach((pose, col) => {
       const ox = col * CHAR_W;
       const oy = row * CHAR_H;
-      drawFrame(ctx, ox, oy, look, dir, seated ? "stand" : pose, seated);
+      drawFrame(ctx, ox, oy, look, dir, posture === "stand" ? pose : "stand", posture, col);
       autoOutline(ctx, ox, oy, CHAR_W, CHAR_H, P.outline);
+    });
+  });
+  return canvas;
+}
+
+/** Board on the water: level in profile, pointing at the viewer or away otherwise. */
+function drawFloatingBoard(ctx: Ctx, color: string, dir: DrawDir, top: number) {
+  const light = shade(color, 0.3);
+  const dark = shade(color, -0.12);
+  if (dir === "right") {
+    rect(ctx, 1, top, 13, 3, color);
+    px(ctx, 0, top + 1, color);
+    rect(ctx, 14, top + 1, 2, 1, color);
+    rect(ctx, 1, top, 13, 1, light);
+    rect(ctx, 2, top + 2, 12, 1, dark);
+    return;
+  }
+  rect(ctx, 6, top, 4, 30 - top, color);
+  rect(ctx, 7, 30, 2, 1, color);
+  rect(ctx, 6, top, 1, 30 - top, light);
+  rect(ctx, 8, top + 1, 1, 29 - top, dark);
+}
+
+function drawWaterFrame(ctx: Ctx, look: Look, board: string, dir: DrawDir, mode: WaterPose, column: number) {
+  if (mode === "ride") {
+    // Low stance with the arms out for balance; the crouch deepens on the other frames.
+    const crouch = column === 0 ? 0 : 1;
+    if (dir !== "right") drawFloatingBoard(ctx, board, dir, 22);
+    ctx.save();
+    ctx.translate(0, crouch);
+    drawLegs(ctx, look, dir === "right", dir === "right" ? "stepA" : "stand");
+    ctx.translate(0, -2);
+    drawTorso(ctx, look, dir, "stand", 0);
+    const sleeve = look.wetsuit ? look.shirt : look.skin;
+    if (dir === "right") {
+      rect(ctx, 10, 17, 4, 2, sleeve);
+      rect(ctx, 14, 17 - crouch, 2, 2, look.skin);
+      rect(ctx, 1, 17, 3, 2, sleeve);
+      rect(ctx, 0, 18 + crouch, 2, 2, look.skin);
+    } else {
+      rect(ctx, 0, 16, 3, 2, look.skin);
+      rect(ctx, 13, 16, 3, 2, look.skin);
+    }
+    drawHead(ctx, look, dir, 0);
+    ctx.restore();
+    if (dir === "right") drawFloatingBoard(ctx, board, dir, 28);
+    return;
+  }
+  if (column === 0) {
+    // Sitting astride the board between waves, legs down in the water.
+    if (dir !== "right") drawFloatingBoard(ctx, board, dir, 24);
+    ctx.save();
+    ctx.translate(dir === "right" ? -2 : 0, 6);
+    drawTorso(ctx, look, dir, "stand", 0);
+    drawHead(ctx, look, dir, 0);
+    ctx.restore();
+    if (dir === "right") drawFloatingBoard(ctx, board, dir, 26);
+    return;
+  }
+
+  // Lying on the board, one arm reaching forward while the other pulls back.
+  const forward = column === 1;
+  const arm = look.wetsuit ? look.shirt : look.skin;
+  const legs = look.wetsuit ? look.shirt : look.skin;
+  if (dir === "right") {
+    drawFloatingBoard(ctx, board, dir, 25);
+    rect(ctx, 0, 23, 4, 2, legs);
+    rect(ctx, 2, 21, 7, 4, look.shirt);
+    rect(ctx, 2, 24, 7, 1, shade(look.shirt, -0.16));
+    ctx.save();
+    ctx.translate(2, 11);
+    drawHead(ctx, look, dir, 0);
+    ctx.restore();
+    if (forward) rect(ctx, 12, 25, 2, 3, arm);
+    else rect(ctx, 5, 25, 2, 3, arm);
+    return;
+  }
+  drawFloatingBoard(ctx, board, dir, 16);
+  if (dir === "up") {
+    rect(ctx, 6, 25, 4, 4, legs);
+    rect(ctx, 5, 18, 6, 7, look.shirt);
+  } else {
+    rect(ctx, 3, 19, 10, 3, look.shirt);
+  }
+  const [left, right] = forward === (dir === "down") ? [22, 17] : [17, 22];
+  rect(ctx, 2, left, 2, 5, arm);
+  rect(ctx, 12, right, 2, 5, arm);
+  ctx.save();
+  ctx.translate(0, dir === "down" ? 12 : 6);
+  drawHead(ctx, look, dir, 0);
+  ctx.restore();
+}
+
+/**
+ * A surfer out on the water, with the usual 16 × 32 frames. `paddle` sheets
+ * sit on the board in the first column and paddle in the others; `ride`
+ * sheets stand on the board and crouch. Ripples are added after the outline
+ * so the water around the board stays soft.
+ */
+export function buildWaterSheet(look: Look, mode: WaterPose): HTMLCanvasElement {
+  const surfer: Look = { ...look, board: undefined, backpack: undefined, guitar: undefined, barefoot: true };
+  const board = look.board ?? P.cream;
+  const [canvas, ctx] = makeCanvas(CHAR_W * POSES.length, CHAR_H * DIRS.length);
+  DIRS.forEach((dir, row) => {
+    POSES.forEach((_, col) => {
+      const ox = col * CHAR_W;
+      const oy = row * CHAR_H;
+      const facing = dir === "left" ? "right" : dir;
+      ctx.save();
+      ctx.translate(ox, oy);
+      if (dir === "left") {
+        ctx.translate(CHAR_W, 0);
+        ctx.scale(-1, 1);
+      }
+      drawWaterFrame(ctx, surfer, board, facing, mode, col);
+      ctx.restore();
+      autoOutline(ctx, ox, oy, CHAR_W, CHAR_H, P.outline);
+      const ripple = mode === "ride" && col > 0 ? P.foam : P.foamShade;
+      rect(ctx, ox + 1, oy + 31, 3, 1, ripple);
+      rect(ctx, ox + 12, oy + 31, 3, 1, ripple);
+      px(ctx, ox + (col === 2 ? 6 : 9), oy + 31, P.foam);
     });
   });
   return canvas;

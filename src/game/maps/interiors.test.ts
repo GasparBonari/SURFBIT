@@ -61,6 +61,24 @@ describe("day and night schedules", () => {
   });
 });
 
+describe("surf life on the beach", () => {
+  it("has a surfer and a board waxer by day, and a guitarist with company at the night fire", async () => {
+    const town = await MAPS.town();
+    const townsfolk = town.objects.filter((object): object is NpcDef => object.type === "npc");
+    const doing = (action: string, time: TimeOfDay) => townsfolk.filter((npc) =>
+      npc.routine?.some((stop) => stop.action === action && runsAt(stop.times, time)));
+    expect(doing("surf", "day").length).toBeGreaterThan(0);
+    expect(doing("wax", "day").length).toBeGreaterThan(0);
+
+    const fire = town.objects.find((object) => object.type === "prop" && object.prop === "firePit");
+    if (!fire) throw new Error("Missing the beach fire");
+    const atFire = doing("sit", "night").filter((npc) => npc.routine?.some((stop) => stop.action === "sit"
+      && runsAt(stop.times, "night") && Math.abs(stop.x - fire.x) + Math.abs(stop.y - fire.y) <= 2));
+    expect(atFire.length).toBeGreaterThanOrEqual(3);
+    expect(atFire.some((npc) => npc.look.guitar)).toBe(true);
+  });
+});
+
 describe("shop interiors", () => {
   it.each(shops)("connects %s to the town door and its displays", async (shop) => {
     const [def, town] = await Promise.all([MAPS[shop](), MAPS.town()]);

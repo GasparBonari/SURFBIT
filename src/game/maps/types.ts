@@ -40,17 +40,27 @@ export interface ConversationTurn {
   emote?: EmoteKind;
 }
 
-export type RoutineAction = "stand" | "browse" | "look-around" | "sit" | "leave";
+export type RoutineAction = "stand" | "browse" | "look-around" | "sit" | "leave" | "wax" | "surf";
 
 export interface RoutineStop {
-  /** The tile to stand on, the furniture tile for `sit`, or a doorway tile for `leave`. */
+  /**
+   * The tile to stand on, the furniture tile for `sit`, a doorway tile for
+   * `leave`, or the sand at the water's edge where a `surf` session starts and ends.
+   */
   x: number;
   y: number;
   action: RoutineAction;
-  /** Required except for `look-around` (where glances return to it) and `leave`. */
+  /**
+   * Required except for `look-around` (where glances return to it) and `leave`.
+   * `wax` faces the board it lays down on the next tile; `surf` faces the water.
+   */
   facing?: Dir;
   /** `sit` only: pixel offset from the furniture tile center to the seated feet. */
   seat?: { x: number; y: number };
+  /** `surf` only: the water tile beyond the break where the surfer waits for a wave. */
+  lineup?: { x: number; y: number };
+  /** `surf` only: the water tile where a ride from the lineup ends. */
+  ride?: { x: number; y: number };
   seconds: number;
   /** When the stop is in the loop; every time of day when omitted. */
   times?: TimeOfDay[];

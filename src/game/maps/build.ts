@@ -2,6 +2,7 @@ import { rng } from "../art/canvas";
 import { PROPS, type PropSpec } from "../art/props";
 import { shoreline } from "../art/shore";
 import { LEGEND, planterTile, T, TILE } from "../art/tiles";
+import type { Point } from "../systems/collision";
 import { findPath } from "../systems/pathfinding";
 import { runsAt, stopGoal } from "../systems/routine";
 import { TIMES_OF_DAY, type MapDef, type MapObject } from "./types";
@@ -109,6 +110,22 @@ export function buildBlocked(def: MapDef): boolean[][] {
   return blocked;
 }
 
+/**
+ * Whether a straight paddle between two tile centers stays on water, apart
+ * from the sand tile at the water's edge where a surf session starts and ends.
+ */
+export function paddlesOverWater(ground: readonly string[], from: Point, to: Point, edge: Point): boolean {
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 4));
+  for (let step = 0; step <= steps; step++) {
+    const t = step / steps;
+    const x = Math.floor(from.x + 0.5 + (to.x - from.x) * t);
+    const y = Math.floor(from.y + 0.5 + (to.y - from.y) * t);
+    if (x === edge.x && y === edge.y) continue;
+    if (ground[y]?.[x] !== "~") return false;
+  }
+  return true;
+}
+
 export function validateMap(def: MapDef): void {
   const map = `Map "${def.key}"`;
   const width = def.ground[0]?.length ?? 0;
@@ -191,6 +208,23 @@ export function validateMap(def: MapDef): void {
       if (stop.times?.length === 0) throw new Error(`${label} needs at least one time of day`);
       if (!facing && action !== "look-around" && action !== "leave") throw new Error(`${label} needs a facing`);
       if (action === "leave" && !doorways.has(`${x},${y}`)) throw new Error(`${label} needs a doorway to leave through`);
+      if (action === "wax" && facing) {
+        // The board lies beside the knees, where the waxer faces.
+        const board = { x: x + (facing === "left" ? -1 : facing === "right" ? 1 : 0), y: y + (facing === "down" ? 1 : 0) };
+        if (facing === "up" || !containsTile(bounds, board.x, board.y) || blocked[board.y][board.x]) {
+          throw new Error(`${label} needs open ground to the left, right or below for the board`);
+        }
+      }
+      const { lineup, ride } = stop;
+      if (action === "surf" ? !(lineup && ride) : Boolean(lineup || ride)) {
+        throw new Error(`${label} needs a lineup and a ride exactly when it surfs`);
+      }
+      if (lineup && ride) {
+        const swims = [[stop, lineup], [lineup, ride], [ride, lineup], [ride, stop]] as const;
+        if (swims.some(([from, to]) => !paddlesOverWater(def.ground, from, to, stop))) {
+          throw new Error(`${label} needs open water in straight lines between the sand, the lineup and the ride`);
+        }
+      }
       if (action === "sit") {
         if (!seat || !seatFits(x, y, seat) || otherHomes.has(`${x},${y}`)) {
           throw new Error(`${label} needs a free seat on solid furniture`);

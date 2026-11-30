@@ -12,6 +12,9 @@ const stripedAwnings = { window: P.flagBlue, door: P.terracotta };
 const DAYLIGHT: TimeOfDay[] = ["dawn", "day", "dusk"];
 const WEST_COTTAGE = { x: 4, y: 5 };
 const EAST_COTTAGE = { x: 20, y: 5 };
+/** The beach bonfire and the driftwood logs around it, lit after sunset. */
+const FIRE = { x: 21, y: 35 };
+const FIRE_LOGS = { west: { x: 19, y: 35 }, east: { x: 23, y: 35 }, north: { x: 21, y: 33 } };
 
 const def: MapDef = {
   key: "town",
@@ -139,6 +142,8 @@ const def: MapDef = {
     { type: "prop", prop: "stringLights", x: 48, y: 24 },
     { type: "prop", prop: "boardsInSand", x: 24, y: 31, interact: { kind: "surf", label: "the waves" } },
     { type: "prop", prop: "volleyballNet", x: 2, y: 38 },
+    { type: "prop", prop: "firePit", ...FIRE },
+    ...placeProps("driftLog", Object.values(FIRE_LOGS).map(({ x, y }) => [x, y])),
     {
       type: "npc", id: "tali", x: 25, y: 17, behavior: "routine", name: "Tali",
       routine: [
@@ -155,7 +160,8 @@ const def: MapDef = {
       routine: [
         { x: 27, y: 17, action: "stand", facing: "left", seconds: 30, times: ["day"] },
         { x: 31, y: 39, action: "stand", facing: "down", seconds: 30, times: ["dusk"] },
-        { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["night", "dawn"] },
+        { ...FIRE_LOGS.east, action: "sit", facing: "left", seat: { x: -2, y: 8 }, seconds: 150, times: ["night"] },
+        { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["dawn"] },
       ],
       look: { skin: P.skin2, hair: P.ink, hairStyle: "short", shirt: P.sun, shorts: P.tealDark, hat: { style: "backwardCap", color: P.deepBlue, brim: P.navy } },
     },
@@ -187,10 +193,14 @@ const def: MapDef = {
     {
       type: "npc", id: "leo", x: 34, y: 33, behavior: "routine", name: "Steve",
       routine: [
-        { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10, emote: "exclaim", times: DAYLIGHT },
         { x: 23, y: 32, action: "stand", facing: "right", seconds: 7, times: ["dawn", "day"] },
+        {
+          x: 37, y: 39, action: "surf", facing: "down", lineup: { x: 40, y: 43 }, ride: { x: 33, y: 43 },
+          seconds: 60, times: ["dawn", "day"],
+        },
         { x: 10, y: 12, action: "stand", facing: "up", seconds: 6, times: ["day"] },
         { x: 34, y: 33, action: "look-around", facing: "down", seconds: 6, times: ["day"] },
+        { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10, emote: "exclaim", times: ["dusk"] },
         { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
       ],
       look: SURFER_LOOK,
@@ -206,7 +216,7 @@ const def: MapDef = {
         { x: 48, y: 13, action: "browse", facing: "up", seconds: 8, times: ["dawn", "day"] },
         { x: 34, y: 23, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12, emote: "note", times: ["day"] },
         { x: 45, y: 36, action: "look-around", facing: "down", seconds: 10, times: ["dawn", "dusk"] },
-        { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
+        { ...FIRE_LOGS.north, action: "sit", facing: "down", seat: { x: 0, y: 8 }, seconds: 150, times: ["night"] },
       ],
       look: { skin: P.skin1, hair: P.sunDark, hairStyle: "ponytail", shirt: P.flagBlue, shorts: P.cream, hat: { style: "cap", color: P.cream, brim: P.navy } },
       lines: ["Gear has fresh wax and leashes. I always forget a leash."],
@@ -214,13 +224,47 @@ const def: MapDef = {
     {
       type: "npc", id: "nico", x: 13, y: 24, behavior: "routine", name: "Nico",
       routine: [
-        { x: 8, y: 23, action: "stand", facing: "up", seconds: 6 },
-        { x: 16, y: 22, action: "stand", facing: "up", seconds: 5, emote: "ellipsis" },
-        { x: 24, y: 24, action: "sit", facing: "down", seat: { x: 0, y: 8 }, seconds: 12 },
-        { x: 19, y: 20, action: "look-around", facing: "down", seconds: 5 },
+        { x: 8, y: 23, action: "stand", facing: "up", seconds: 6, times: DAYLIGHT },
+        { x: 16, y: 22, action: "stand", facing: "up", seconds: 5, emote: "ellipsis", times: DAYLIGHT },
+        { x: 24, y: 24, action: "sit", facing: "down", seat: { x: 0, y: 8 }, seconds: 12, times: DAYLIGHT },
+        { x: 19, y: 20, action: "look-around", facing: "down", seconds: 5, times: DAYLIGHT },
+        { ...WEST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
       ],
       look: { skin: P.skin3, hair: P.woodDark, hairStyle: "short", shirt: P.sky, shorts: P.woodDark, backpack: P.teal },
       lines: ["Wear just got new tees in. The fitting rooms are at the back."],
+    },
+    {
+      type: "npc", id: "kai", x: 27, y: 32, behavior: "routine", name: "Kai",
+      routine: [
+        { x: 27, y: 32, action: "wax", facing: "left", seconds: 24, times: ["dawn", "day"] },
+        {
+          x: 48, y: 36, action: "surf", facing: "down", lineup: { x: 53, y: 41 }, ride: { x: 46, y: 41 },
+          seconds: 45, times: ["dawn", "day"],
+        },
+        { x: 36, y: 36, action: "look-around", facing: "down", seconds: 8, times: DAYLIGHT },
+        { x: 41, y: 12, action: "browse", facing: "up", seconds: 8, times: ["day"] },
+        { ...WEST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
+      ],
+      look: { skin: P.skin3, hair: P.woodDeep, hairStyle: "long", shirt: P.teal, shorts: P.navyDark, barefoot: true, board: P.coral },
+      lines: [
+        "Base coat first, then the top coat in little circles. Fresh wax keeps your feet on the board.",
+        "Gear sells the wax. Get the warm-water kind for this beach.",
+      ],
+    },
+    {
+      type: "npc", id: "noa", x: 4, y: 31, behavior: "routine", name: "Noa",
+      routine: [
+        { x: 2, y: 29, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 30, emote: "note", times: ["day"] },
+        { x: 5, y: 34, action: "look-around", facing: "down", seconds: 8, times: ["day"] },
+        { x: 20, y: 36, action: "look-around", facing: "up", seconds: 20, times: ["dusk"] },
+        { ...FIRE_LOGS.west, action: "sit", facing: "right", seat: { x: 2, y: 8 }, seconds: 150, emote: "note", times: ["night"] },
+        { ...WEST_COTTAGE, action: "leave", seconds: 30, times: ["dawn"] },
+      ],
+      look: { skin: P.skin4, hair: P.ink, hairStyle: "curly", shirt: P.coralDark, shorts: P.cream, guitar: P.sun },
+      lines: [
+        "Once the sun goes down I light the fire on the beach. Bring a friend and pull up a log.",
+        "Requests are free. Tips go toward new strings.",
+      ],
     },
     ...placeProps("volleyballPost", [[2, 38], [5, 38]]),
     ...placeProps("fence", [[1, 6], [5, 6], [17, 6], [21, 6]]),
@@ -324,6 +368,17 @@ const def: MapDef = {
         { speaker: "luz", text: "Dawn patrol is early, though." },
         { speaker: "ivo", text: "One more song, then home." },
         { speaker: "luz", emote: "ellipsis" },
+      ],
+    },
+    {
+      times: ["night"],
+      turns: [
+        { speaker: "noa", emote: "note" },
+        { speaker: "rui", text: "Play the one about the long left." },
+        { speaker: "sol", text: "Again? That's the third time tonight." },
+        { speaker: "rui", text: "It's a good wave." },
+        { speaker: "noa", text: "Last one, then I'm saving my fingers." },
+        { speaker: "sol", emote: "heart" },
       ],
     },
   ],

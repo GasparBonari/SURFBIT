@@ -1,5 +1,6 @@
 import { P } from "./palette";
 import { BEACH_CLUB_PROPS } from "./beachClubProps";
+import { BEACH_LIFE_PROPS } from "./beachLife";
 import { type Ctx, px, rect } from "./canvas";
 import { autoOutline } from "./characters";
 import { INTERIOR_PROPS } from "./interiorProps";
@@ -18,8 +19,8 @@ export interface PropSpec {
   h: number;
   frames?: number;
   animation?: { frameMs: number; pingPong?: boolean };
-  /** Bulb centers in sprite pixels for outdoor night glows. */
-  lightSources?: readonly { x: number; y: number; kind: "lamp" | "bulb" }[];
+  /** Bulb centers, or the base of a fire's flames, in sprite pixels for outdoor night glows. */
+  lightSources?: readonly { x: number; y: number; kind: "lamp" | "bulb" | "fire" }[];
   /** Footprint in tiles (placement + collision). Defaults to ceil(w/16) × 1. */
   foot?: { w: number; h: number };
   solid?: boolean;
@@ -33,6 +34,7 @@ export interface PropSpec {
 
 export const PROPS = {
   ...TOWN_PROPS,
+  ...BEACH_LIFE_PROPS,
   surfRack: {
     w: 32, h: 34, foot: { w: 2, h: 1 }, solid: true,
     draw: (c, ox) => {

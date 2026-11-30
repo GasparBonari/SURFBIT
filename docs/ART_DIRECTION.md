@@ -222,9 +222,12 @@ Full scene layouts: [SCENES.md](SCENES.md).
 | Surf tokens | 4 (rim glint) | 150 ms per frame |
 | Surf spray | 3 | 90 ms per frame |
 | Wipeout splash | 3 | 120 ms per frame, then holds |
+| Beach fire flames | 4 | 130 ms per frame, after sunset only |
+| Surfer paddling, waxing hands, guitar strum | stand, A, stand, B | 8 fps × 0.6 (paddle, wax) or × 0.75 (strum) |
+| Ride wake under a town surfer | 3 | 120 ms per frame |
 
 **Reduced motion** (OS setting or in-game toggle): no gulls, sway,
-flicker, lighting transitions, ambient chatter, NPC emotes, glances or camera fades. Water tiles, the shore overlay
+flicker, lighting transitions, ambient chatter, NPC emotes, glances, fire flicker, surfing in town, waxing or strumming hands, or camera fades. Water tiles, the shore overlay
 and the surf wave still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
 The surf session drops tail spray, token glints, the splash animation and the
 wipeout camera shake, and the ride itself plays the same.

@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { FLAMES, FLAT_BOARD, WAKE } from "./art/beachLife";
 import { CHAR_H, CHAR_W } from "./art/characters";
 import { PROPS, type PropSpec } from "./art/props";
 import { SURF_SPRITES, type SurfSprite } from "./art/surf";
 import { TILE, TILE_NAMES } from "./art/tiles";
 import { MAPS } from "./maps";
 import type { MapKey } from "./maps/types";
-import { buildingLightTextureKey, buildingTextureKey, npcSeatedTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "./textures";
+import {
+  buildingLightTextureKey, buildingTextureKey, npcBoardTextureKey, npcKneelingTextureKey, npcSeatedTextureKey,
+  npcTextureKey, npcWaterTextureKey, propTextureKey, type ArtFrame,
+} from "./textures";
 
 function pngSize(name: string) {
   const png = readFileSync(new URL(`../../public/assets/world/${name}.png`, import.meta.url));
@@ -35,7 +39,8 @@ it("ships all art required by each map at the point of entry", async () => {
   for (const key of ["shadow", "gull", "footprint", "marker"]) {
     expect(town[key], key).toBeDefined();
   }
-  for (const [key, { w, h, frames = 1 }] of Object.entries<SurfSprite>(SURF_SPRITES)) {
+  const strips = { ...SURF_SPRITES, fireFlames: FLAMES, surfWake: WAKE };
+  for (const [key, { w, h, frames = 1 }] of Object.entries<Omit<SurfSprite, "draw">>(strips)) {
     expect(town[key], key).toMatchObject({ frame: { w: w * frames, h }, sheet: { width: w, height: h } });
   }
 
@@ -55,11 +60,20 @@ it("ships all art required by each map at the point of entry", async () => {
           expect(frames[light], light).toMatchObject(dimensions);
         }
       } else if (object.type === "npc") {
-        const keys = [npcTextureKey(map, object.id)];
-        if (object.routine?.some(({ action }) => action === "sit")) keys.push(npcSeatedTextureKey(map, object.id));
+        const { id } = object;
+        const actions = new Set(object.routine?.map(({ action }) => action));
+        const keys = [npcTextureKey(map, id)];
+        if (actions.has("sit")) keys.push(npcSeatedTextureKey(map, id));
+        if (actions.has("wax")) keys.push(npcKneelingTextureKey(map, id));
+        if (actions.has("surf")) keys.push(npcWaterTextureKey(map, id, "paddle"), npcWaterTextureKey(map, id, "ride"));
         for (const key of keys) {
           used.add(key);
           expect(frames[key], key).toMatchObject(character);
+        }
+        if (actions.has("wax")) {
+          const board = npcBoardTextureKey(map, id);
+          used.add(board);
+          expect(frames[board], board).toMatchObject({ frame: FLAT_BOARD });
         }
       } else {
         const key = propTextureKey(object.prop, object.tint);
@@ -69,7 +83,7 @@ it("ships all art required by each map at the point of entry", async () => {
       }
     }
     const localKeys = map === "town"
-      ? [...used, "player", "shadow", "gull", "footprint", "marker", "emote", ...Object.keys(SURF_SPRITES)]
+      ? [...used, "player", "shadow", "gull", "footprint", "marker", "emote", ...Object.keys(strips)]
       : [...used].filter((key) => !Object.hasOwn(town, key));
     expect(Object.keys(atlas).sort(), map).toEqual(localKeys.sort());
   }

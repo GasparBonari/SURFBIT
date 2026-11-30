@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import type { TownLighting } from "@/state/settings";
+import { FLAMES } from "../art/beachLife";
 import { ellipse, makeCanvas } from "../art/canvas";
 import { P } from "../art/palette";
 import type { TimeOfDay } from "../maps/types";
@@ -54,9 +55,13 @@ export function daylightAt(elapsedMs: number, mode: TownLighting, reducedMotion:
 const LIGHTING_DEPTH = 100_001;
 const LAMP_GLOW = "town-lamp-glow";
 const BULB_GLOW = "town-bulb-glow";
+const FIRE_GLOW = "town-fire-glow";
+/** Flame strip in the town atlas. */
+export const FLAMES_KEY = "fireFlames";
+const FLAME_MS = 130;
 
 export type WorldLight = { x: number; y: number } & (
-  | { kind: "lamp" | "bulb" }
+  | { kind: "lamp" | "bulb" | "fire" }
   | { kind: "facade"; texture: string }
 );
 
@@ -82,6 +87,8 @@ export class Daylight {
   private readonly sunset;
   private readonly night;
   private readonly fixtures;
+  private readonly flames: Phaser.GameObjects.Image[] = [];
+  private flameFrame = -1;
   private last?: ReturnType<typeof daylightAt>;
 
   constructor(scene: Phaser.Scene, lights: readonly WorldLight[]) {
@@ -91,12 +98,21 @@ export class Daylight {
       .setScrollFactor(0).setDepth(LIGHTING_DEPTH + 1);
     addGlowTexture(scene.textures, LAMP_GLOW, [[26, 19, 0.06], [20, 15, 0.08], [13, 10, 0.13], [7, 5, 0.22]], [2, 1, 0.85]);
     addGlowTexture(scene.textures, BULB_GLOW, [[11, 9, 0.08], [7, 6, 0.14], [4, 3, 0.20]], [1, 1, 0.9]);
+    addGlowTexture(scene.textures, FIRE_GLOW, [[48, 32, 0.07], [37, 25, 0.09], [26, 17, 0.12], [15, 10, 0.18]], [5, 3, 0.55]);
+    const glows = { lamp: LAMP_GLOW, bulb: BULB_GLOW, fire: FIRE_GLOW };
     this.fixtures = lights.map((light) => {
-      const texture = light.kind === "facade" ? light.texture : light.kind === "lamp" ? LAMP_GLOW : BULB_GLOW;
+      const texture = light.kind === "facade" ? light.texture : glows[light.kind];
       const sprite = scene.add.image(light.x, light.y, texture).setDepth(LIGHTING_DEPTH + 2);
       if (light.kind === "facade") sprite.setOrigin(0, 0);
       return sprite;
     });
+    // Flames only burn after sunset, so they light up with the glows above the night tint.
+    for (const light of lights) {
+      if (light.kind !== "fire") continue;
+      const flames = scene.add.image(light.x, light.y + 1, FLAMES_KEY, 0).setOrigin(0.5, 1).setDepth(LIGHTING_DEPTH + 2);
+      this.fixtures.push(flames);
+      this.flames.push(flames);
+    }
   }
 
   resize(width: number, height: number) {
@@ -106,6 +122,11 @@ export class Daylight {
   }
 
   update(elapsedMs: number, mode: TownLighting, reducedMotion: boolean) {
+    const flameFrame = reducedMotion ? 0 : Math.floor(elapsedMs / FLAME_MS) % FLAMES.frames;
+    if (flameFrame !== this.flameFrame) {
+      this.flameFrame = flameFrame;
+      for (const flames of this.flames) flames.setFrame(flameFrame);
+    }
     const light = daylightAt(elapsedMs, mode, reducedMotion);
     if (this.last === light) return;
     this.last = light;

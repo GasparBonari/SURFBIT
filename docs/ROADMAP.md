@@ -359,7 +359,7 @@ traditional shop", so record this as a decision.
     within view. Every shopkeeper stays at the counter at all times, and
     every map still has someone to talk to at night.
 
-- [ ] **7.9 Surf life on the beach**
+- [x] **7.9 Surf life on the beach**
   - Do: a surfer carries a board into the water, rides small waves
     beyond the break and comes back. Another kneels to wax a board in the
     sand. At night a bonfire with a guitar player gathers a few
@@ -447,3 +447,5 @@ traditional shop", so record this as a decision.
 - 2026-11-29 — Step 7.7 complete. Added pixel emote balloons (note, ellipsis, exclaim, heart, coffee, wave) for routine stops and emote-only conversation turns. Idle and browsing NPCs now glance at a player who walks up, and NPCs passing each other sometimes trade a wave. Emotes hide under the chatter bubble and interaction marker and stop under reduced motion. Checked the plaza exchange and glances in Chromium.
 - 2026-11-29 — Step 7.6 follow-up. Renamed the beach surfer from Leo to Steve.
 - 2026-11-30 — Step 7.8 complete. Routine stops and conversations can now be scheduled for dawn, day, dusk or night, following the town lighting. Fixed Day and Night lighting use those schedules. A new `leave` stop sends an NPC through a door. Tali jogs the beach at dawn while Steve and Sol check the surf. Townsfolk browse shopfronts by day and gather on the shore at sunset, where Tali and Rui have a new exchange. At night six of nine townsfolk go home through the cottage and Beach Club doors, and Luz and Ivo stay on the deck with a night exchange. Shoppers leave through the exit mat at night. NPCs change schedules by walking, and shopkeepers stay at their counters. Verified the full cycle, switching live to Fixed Night, the Boards door mat, night dialogs and reduced motion in Chromium.
+- 2026-11-30 — Step 7.9 complete. Steve now carries his board into the water at dawn and by day, paddles out past the surf lines, waits on the board, rides a small breaking wave and paddles back, coming in to the sand when his session ends. Kai kneels by the boards in the sand to wax a coral board. A fire pit with three driftwood logs sits on the beach. After sunset its flames and glow fade in, and Noa plays guitar there with Rui and Sol, who have a night exchange. Nico now goes home at night, so most townsfolk still do. After a surf session, the nearest townsperson remarks on the score in a speech bubble and repeats it when spoken to. Added `wax` and `surf` routine stops with validation, kneeling, guitar and water character sheets, and a `fire` light. Verified the ride, the fire at night, the score remark after a real session, and reduced motion in Chromium, and compared the beach by day and night with `beach-town.webp`.
+- 2026-11-30 — Step 7.9 follow-up. Kai now surfs the freshly waxed board at dawn and by day, from her own spot east of Steve's.

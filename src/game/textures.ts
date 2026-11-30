@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { makeCanvas } from "./art/canvas";
+import type { WaterPose } from "./art/characters";
 import type { PROPS, Tint } from "./art/props";
 import type { MapKey } from "./maps/types";
 
@@ -25,6 +26,20 @@ export function npcTextureKey(map: MapKey, id: string) {
 /** Routine NPCs that sit somewhere also get a seated sheet. */
 export function npcSeatedTextureKey(map: MapKey, id: string) {
   return `npc:${map}:${id}:seated`;
+}
+
+/** Routine NPCs that wax a board kneel with its own sheet and lay the board on the sand. */
+export function npcKneelingTextureKey(map: MapKey, id: string) {
+  return `npc:${map}:${id}:kneeling`;
+}
+
+export function npcBoardTextureKey(map: MapKey, id: string) {
+  return `npc:${map}:${id}:board`;
+}
+
+/** Routine NPCs that surf get a paddling sheet and a riding sheet. */
+export function npcWaterTextureKey(map: MapKey, id: string, pose: WaterPose) {
+  return `npc:${map}:${id}:${pose}`;
 }
 
 export function propTextureKey(prop: keyof typeof PROPS, tint?: Tint) {

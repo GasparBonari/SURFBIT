@@ -125,6 +125,11 @@ function seat(value: unknown, field: string) {
   return { x: integer(data.x, `${field}.x`, -TILE / 2), y: integer(data.y, `${field}.y`, -TILE / 2) };
 }
 
+function tile(value: unknown, field: string) {
+  const data = record(value, field);
+  return { x: integer(data.x, `${field}.x`), y: integer(data.y, `${field}.y`) };
+}
+
 function routine(value: unknown, field: string): RoutineStop[] {
   return list(value, field).map((value, index) => {
     const stop = record(value, `${field}[${index}]`);
@@ -132,9 +137,11 @@ function routine(value: unknown, field: string): RoutineStop[] {
     if (typeof seconds !== "number" || !(seconds > 0)) throw new Error(`${field}[${index}].seconds must be a positive number`);
     return {
       x: integer(stop.x, `${field}[${index}].x`), y: integer(stop.y, `${field}[${index}].y`),
-      action: oneOf(stop.action, `${field}[${index}].action`, ["stand", "browse", "look-around", "sit", "leave"]),
+      action: oneOf(stop.action, `${field}[${index}].action`, ["stand", "browse", "look-around", "sit", "leave", "wax", "surf"]),
       facing: optional(stop.facing, `${field}[${index}].facing`, (value, field) => oneOf(value, field, DIRS)),
       seat: optional(stop.seat, `${field}[${index}].seat`, seat),
+      lineup: optional(stop.lineup, `${field}[${index}].lineup`, tile),
+      ride: optional(stop.ride, `${field}[${index}].ride`, tile),
       seconds,
       times: optional(stop.times, `${field}[${index}].times`, times),
       pace: optional(stop.pace, `${field}[${index}].pace`, (value, field) => oneOf(value, field, ["walk", "jog"])),
@@ -185,6 +192,7 @@ function look(value: unknown): Look {
     wetsuit: optional(data.wetsuit, "look.wetsuit", bool),
     board: optional(data.board, "look.board", color),
     apron: optional(data.apron, "look.apron", color),
+    guitar: optional(data.guitar, "look.guitar", color),
     hat: optional(data.hat, "look.hat", (value, field) => {
       const hat = record(value, field);
       return {

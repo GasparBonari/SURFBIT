@@ -175,7 +175,7 @@ export class Interactions {
     let bestDistance = REACH ** 2;
     for (const target of this.targets) {
       const { npc } = target;
-      if (npc && !npc.present) continue;
+      if (npc && (!npc.present || npc.offshore)) continue;
       const point = npc ? npc.sprite : target;
       // Let customers talk across a counter while keeping the marker on the sprite.
       const targetY = point.y + (npc ? TILE / 2 : 0);

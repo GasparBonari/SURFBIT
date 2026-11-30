@@ -6,6 +6,13 @@ import { findPath, isOpen, neighbours, tileCenter, tileOf, type Tile } from "./p
 
 export const ROUTINE_SPEED = 28;
 export const JOG_SPEED = 56;
+export const PADDLE_SPEED = 18;
+export const RIDE_SPEED = 36;
+/** A surfer looks at the water for a moment before paddling out. */
+export const SURF_READY_MS = 1_200;
+/** Waiting in the lineup for the next wave. */
+const SURF_WAIT_MS = [3_000, 6_000] as const;
+const PADDLE_ANIMATION_RATE = 0.6;
 const JOG_ANIMATION_RATE = 1.75;
 /** How long a blocked walker waits before moving on to its next stop. */
 export const GIVE_UP_MS = 2_500;
@@ -17,6 +24,9 @@ const SHUFFLE = 6;
 const SIDES: Record<Dir, readonly [Dir, Dir]> = {
   down: ["left", "right"], up: ["left", "right"], left: ["up", "down"], right: ["up", "down"],
 };
+
+export type SurfPhase = "ready" | "out" | "wait" | "ride" | "back" | "in";
+export type WaterMode = "land" | "paddle" | "ride";
 
 /** What a routine needs from the character it drives. */
 export interface RoutineBody {
@@ -34,6 +44,14 @@ export interface RoutineBody {
   /** Comes back out through the doorway at the point. */
   show(point: Point): void;
   emote(kind: EmoteKind): void;
+  /** Kneels facing a board laid on the next tile. `rise` stands back up. */
+  kneel(facing: Dir): void;
+  /** Keeps busy hands moving at a stop: waxing, or playing an instrument while seated. */
+  work(): void;
+  /** Swaps between walking on land, paddling or sitting on a board, and riding a wave. */
+  wade(mode: WaterMode): void;
+  /** Moves straight toward `target` over water, up to `distance` px; true once there. */
+  glide(target: Point, distance: number, animationRate: number): boolean;
 }
 
 /** Whether something scheduled for `times` runs at `time`. */
@@ -70,6 +88,8 @@ export class Routine {
   private glance?: Dir;
   private emoteMs = 0;
   private seatedFrom?: Point;
+  private kneeling = false;
+  private surf?: { phase: SurfPhase; ms: number };
 
   constructor(private readonly stops: readonly RoutineStop[], private readonly random: () => number = Math.random) {}
 
@@ -90,9 +110,23 @@ export class Routine {
     return this.inside;
   }
 
+  get kneels(): boolean {
+    return this.kneeling;
+  }
+
+  /** Where a surf session is, or undefined on land. */
+  get surfPhase(): SurfPhase | undefined {
+    return this.surf?.phase;
+  }
+
+  /** Off the sand: paddling, waiting or riding. */
+  get offshore(): boolean {
+    return this.surf !== undefined && this.surf.phase !== "ready";
+  }
+
   /** Standing at a stop, where turning to look at someone doesn't break a pose. */
   get settled(): boolean {
-    return this.arrived && !this.seated && !this.inside;
+    return this.arrived && !this.seated && !this.inside && !this.kneeling && !this.surf;
   }
 
   /**
@@ -127,7 +161,8 @@ export class Routine {
       return;
     }
     this.remainingMs -= delta;
-    if (this.remainingMs <= 0) this.leave(body, blocked);
+    if (this.surf) this.surfSession(delta, body);
+    else if (this.remainingMs <= 0) this.leave(body, blocked);
     else this.act(delta, body);
   }
 
@@ -137,6 +172,15 @@ export class Routine {
    */
   settle(body: RoutineBody, blocked: BlockedGrid, time: TimeOfDay) {
     if (this.index < 0) this.start(body, blocked, time);
+    if (this.surf) {
+      // Back on the sand at the water's edge; the session starts over once motion resumes.
+      const stop = this.stops[this.index];
+      if (this.surf.phase !== "ready") body.wade("land");
+      body.place(tileCenter(stop));
+      if (stop.facing) body.face(stop.facing);
+      this.surf = undefined;
+      return;
+    }
     if (this.arrived) return;
     const destination = this.path.at(-1) ?? body.position;
     if (!body.isFree(destination, false)) return;
@@ -211,6 +255,12 @@ export class Routine {
     if (stop.action === "leave") {
       this.inside = true;
       body.hide();
+    } else if (stop.action === "wax" && stop.facing) {
+      this.kneeling = true;
+      body.kneel(stop.facing);
+    } else if (stop.action === "surf" && stop.facing) {
+      body.face(stop.facing);
+      this.surf = { phase: "ready", ms: SURF_READY_MS };
     } else if (stop.action === "sit" && stop.facing) {
       const seat = seatPoint(stop);
       // Someone else took the seat: skip it.
@@ -226,6 +276,10 @@ export class Routine {
   }
 
   private leave(body: RoutineBody, blocked: BlockedGrid) {
+    if (this.kneeling) {
+      body.rise(body.position);
+      this.kneeling = false;
+    }
     if (this.seatedFrom) {
       // Wait for whoever is standing at the foot of the seat.
       if (!body.isFree(this.seatedFrom, false)) return;
@@ -265,7 +319,16 @@ export class Routine {
         this.emoteMs = EMOTE_REPEAT_MS;
       }
     }
-    if (stop.action === "sit" || stop.action === "leave") return;
+    if (stop.action === "sit" || stop.action === "wax") {
+      body.work();
+      return;
+    }
+    if (stop.action === "leave") return;
+    if (stop.action === "surf") {
+      // Settled back on the sand after reduced motion: go out again.
+      this.surf = { phase: "ready", ms: SURF_READY_MS };
+      return;
+    }
     if (stop.action === "stand") {
       if (stop.facing) body.face(stop.facing);
       return;
@@ -291,6 +354,68 @@ export class Routine {
     const target = { x: center.x + (sideways ? offset : 0), y: center.y + (sideways ? 0 : offset) };
     if (!near(body.position, target) && body.step(target, ROUTINE_SPEED * delta / 2000, 1)) return;
     body.face(facing);
+  }
+
+  /**
+   * Paddle out to the lineup, wait, ride a wave toward the ride tile, paddle
+   * back and repeat. Once the stop's time is up, or the schedule moves on,
+   * the surfer finishes the ride in progress and paddles in to the sand.
+   */
+  private surfSession(delta: number, body: RoutineBody) {
+    const surf = this.surf;
+    if (!surf) return;
+    const stop = this.stops[this.index];
+    const { lineup, ride } = stop;
+    if (!lineup || !ride) {
+      this.surf = undefined;
+      return;
+    }
+    const done = this.remainingMs <= 0;
+    const paddle = (target: Point) => body.glide(target, PADDLE_SPEED * delta / 1000, PADDLE_ANIMATION_RATE);
+    switch (surf.phase) {
+      case "ready":
+        surf.ms -= delta;
+        if (done) {
+          this.surf = undefined;
+        } else if (surf.ms <= 0) {
+          body.wade("paddle");
+          surf.phase = "out";
+        }
+        return;
+      case "out":
+      case "back":
+        if (done) surf.phase = "in";
+        else if (paddle(tileCenter(lineup))) this.waitForWave(body, stop);
+        return;
+      case "wait":
+        surf.ms -= delta;
+        if (done) {
+          surf.phase = "in";
+        } else if (surf.ms <= 0) {
+          body.wade("ride");
+          surf.phase = "ride";
+        }
+        return;
+      case "ride":
+        if (!body.glide(tileCenter(ride), RIDE_SPEED * delta / 1000, 1)) return;
+        body.wade("paddle");
+        surf.phase = done ? "in" : "back";
+        return;
+      case "in":
+        if (!paddle(tileCenter(stop))) return;
+        body.wade("land");
+        if (stop.facing) body.face(stop.facing);
+        this.surf = undefined;
+    }
+  }
+
+  private waitForWave(body: RoutineBody, stop: RoutineStop) {
+    if (!this.surf || !stop.lineup || !stop.ride) return;
+    const [least, most] = SURF_WAIT_MS;
+    this.surf.phase = "wait";
+    this.surf.ms = least + this.random() * (most - least);
+    // Sit facing along the wave, ready to turn and go.
+    body.face(stop.ride.x < stop.lineup.x ? "left" : "right");
   }
 
   private cueDelay({ action }: RoutineStop) {

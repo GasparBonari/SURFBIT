@@ -14,6 +14,9 @@ const RANGE = 5 * TILE;
 const TURN_MS = 3_200;
 const EMOTE_TURN_MS = 1_600;
 const REST_MS = 9_000;
+/** A remark stays up long enough to read, and the speaker repeats it if asked soon after. */
+const REMARK_MS = 4_500;
+const REMARK_MEMORY_MS = 30_000;
 const ROW_LENGTH = 24;
 const MAX_ROWS = 3;
 const BUBBLE_WIDTH = 104;
@@ -66,9 +69,10 @@ export class Conversations {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private active?: Conversation;
   private elapsed = 0;
-  private displayed?: { turn: Turn; tailOffset: number };
+  private displayed?: { line: object; tailOffset: number };
   private drawn?: { left: number; top: number; width: number };
   private emoted?: Turn;
+  private remarked?: { npc: Npc; text: string; shownMs: number; heardMs: number };
 
   constructor(scene: Phaser.Scene, definitions: ConversationDef[], npcs: Npc[], private readonly emotes?: Emotes) {
     const byId = new Map(npcs.map((npc) => [npc.definition.id, npc]));
@@ -109,6 +113,16 @@ export class Conversations {
     return npc.definition.lines?.length ? undefined : groups[0]?.dialog;
   }
 
+  /** A one-off line in the chatter bubble, ahead of any exchange. */
+  remark(npc: Npc, text: string) {
+    this.remarked = { npc, text, shownMs: REMARK_MS, heardMs: REMARK_MEMORY_MS };
+  }
+
+  /** The NPC's latest remark, while it's fresh enough to ask them about. */
+  remarkBy(npc: Npc): string | undefined {
+    return this.remarked?.npc === npc ? this.remarked.text : undefined;
+  }
+
   /** World bounds of the visible bubble, tail included. */
   get bubbleBounds(): Rect | undefined {
     if (!this.bubble.visible || !this.drawn) return undefined;
@@ -122,9 +136,31 @@ export class Conversations {
     };
   }
 
-  update(delta: number, player: Point, paused: boolean, time: TimeOfDay, target?: Npc) {
+  /**
+   * `paused` holds everything while travel or an overlay is in the way.
+   * Reduced motion stops the ambient exchanges but still shows a remark.
+   */
+  update(
+    delta: number,
+    player: Point,
+    { paused, reduced }: { paused: boolean; reduced: boolean },
+    time: TimeOfDay,
+    target?: Npc,
+  ) {
+    const remark = this.remarked;
+    if (remark && !paused) {
+      remark.shownMs -= delta;
+      remark.heardMs -= delta;
+      if (remark.heardMs <= 0) this.remarked = undefined;
+    }
+    if (remark && remark.shownMs > 0 && remark.npc.present) {
+      this.active = undefined;
+      this.say(remark.npc, remark.text, remark, target);
+      return;
+    }
+
     // An exchange plays at its times once every speaker is out and has arrived.
-    const group = paused ? undefined : this.groups.find(({ times, speakers }) => runsAt(times, time)
+    const group = paused || reduced ? undefined : this.groups.find(({ times, speakers }) => runsAt(times, time)
       && speakers.every((npc) => npc.present && !npc.walking)
       && speakers.some(({ sprite }) => (sprite.x - player.x) ** 2 + (sprite.y - player.y) ** 2 <= RANGE ** 2));
     if (this.active !== group) {
@@ -146,7 +182,12 @@ export class Conversations {
       this.bubble.setVisible(false);
       return;
     }
-    const { x } = turn.npc.sprite;
+    this.say(turn.npc, turn.text, turn, target);
+  }
+
+  /** Shows `text` over the speaker, redrawing only when the line or its tail changes. */
+  private say(npc: Npc, text: string, line: object, target?: Npc) {
+    const { x } = npc.sprite;
     const view = this.camera.worldView;
     if (x < view.left || x > view.right) {
       this.bubble.setVisible(false);
@@ -157,12 +198,12 @@ export class Conversations {
     const margin = Math.min((BUBBLE_WIDTH / 2 + 2) * scale, view.width / 2);
     const center = Math.round(Math.max(view.left + margin, Math.min(x, view.right - margin)));
     const tailOffset = Math.round((x - center) / scale);
-    if (turn !== this.displayed?.turn || tailOffset !== this.displayed.tailOffset) {
-      this.drawn = this.drawBubble(turn.text, tailOffset);
-      this.displayed = { turn, tailOffset };
+    if (line !== this.displayed?.line || tailOffset !== this.displayed.tailOffset) {
+      this.drawn = this.drawBubble(text, tailOffset);
+      this.displayed = { line, tailOffset };
     }
-    const lift = turn.npc === target ? MARKER_CLEARANCE : -HEAD_GAP;
-    this.bubble.setScale(scale).setPosition(center, Math.round(turn.npc.headY - lift)).setVisible(true);
+    const lift = npc === target ? MARKER_CLEARANCE : -HEAD_GAP;
+    this.bubble.setScale(scale).setPosition(center, Math.round(npc.headY - lift)).setVisible(true);
   }
 
   destroy() {

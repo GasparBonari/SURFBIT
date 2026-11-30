@@ -100,6 +100,7 @@ bench glow warm.
 | Volleyball net | Beach left | Solid posts |
 | Rock clusters | Beach corners and waterline | Solid |
 | Lifeguard tower (with life ring) | Beach right | Solid |
+| Fire pit (`firePit`) with three driftwood logs (`driftLog`) | Open sand west of the boards in the sand, logs west, east and north of the pit | Solid. Cold stones and charred logs by day; flames and a wide warm glow fade in after sunset |
 | Café tables + chairs, string lights, chalkboard | Beach Club deck | Solid tables; warm bulbs after sunset |
 | Flags | Beach Club pole | 3-frame wave |
 
@@ -107,18 +108,21 @@ bench glow warm.
 
 The town follows the lighting cycle (ARCHITECTURE → Outdoor lighting): early
 risers at dawn, busy shopfronts by day, the shore at sunset, and most people
-home behind a cottage or Beach Club door at night. The cottages are homes
+home behind a cottage or Beach Club door at night, while a few gather at the
+beach fire to hear Noa play. The cottages are homes
 only; nobody can follow them inside.
 
 | NPC | Dawn | Day | Dusk | Night | Look |
 |---|---|---|---|---|---|
 | Tali | Jogs the beach | Chats with Rui by the plaza inlay and waves at the end | Watches the sunset with Rui on the shore and chats | West cottage | Red tee, straw hat. Points to Boards and Goods. |
-| Rui | East cottage | Chats with Tali by the plaza inlay | Watches the sunset with Tali | East cottage | Yellow tee, backward cap. Points to the beach stairs. |
+| Rui | East cottage | Chats with Tali by the plaza inlay | Watches the sunset with Tali | East log at the beach fire, asking Noa for one more song | Yellow tee, backward cap. Points to the beach stairs. |
 | Bea | West cottage | Water's edge, beach bench, Goods window, home spot on the sand | Water's edge | West cottage | Teal tee, bucket hat. Gives a tide tip. |
 | Imani | Watches for sets on the beach | Watches for sets, reads the Beach Club chalkboard | Watches for sets | Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
-| Surfer carrying a board (Steve) | Shoreline and the boards in the sand | Shoreline, boards in the sand, Boards window, looks around | Shoreline | East cottage | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
-| Shopper (Sol) | Surf rack, then the shore | Gear window, surf rack, plaza bench | Shore | East cottage | Blue tee |
-| Shopper (Nico) | Wear window, notice board, plaza bench, looks around the plaza | Same loop | Same loop | Same loop, under the lamps | Light-blue tee |
+| Surfer carrying a board (Steve) | Boards in the sand, then a surf session | Boards in the sand, a surf session (carries the board into the water, paddles out past the surf lines, waits on the board, rides a small wave west and paddles back), Boards window, looks around | Shoreline | East cottage | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
+| Shopper (Sol) | Surf rack, then the shore | Gear window, surf rack, plaza bench | Shore | North log at the beach fire | Blue tee |
+| Shopper (Nico) | Wear window, notice board, plaza bench, looks around the plaza | Same loop | Same loop | West cottage | Light-blue tee |
+| Kai | Kneels by the boards in the sand to wax a board, then surfs it east of Steve's spot | Waxes the board, surfs it, watches the water, browses the Gear window | Watches the water | West cottage | Teal rash guard, long hair, barefoot, coral board under the arm. Explains how to wax a board and points to Gear for wax. |
+| Noa | West cottage | Plays guitar on the beach bench below the west wall, watches the volleyball net | Waits by the fire pit | West log at the beach fire, playing guitar (note emote) with Rui and Sol chatting | Coral tee, curly hair, yellow guitar on the back. Invites the player to the fire. |
 | Luz and Ivo | Seated across the western table on the Beach Club deck, chatting over coffee after a surf (coffee emote, ends with a heart) | Same | Same | Same seats, a quieter exchange under the deck lights | Coral and sky tees. |
 
 ---
@@ -653,4 +657,8 @@ while it is close.
 
 **Lighting:** the town's current lighting (cycle, Day or Night) is applied over
 the whole scene. There are no lamps on the water.
+
+**Back on the beach:** the nearest townsperson on the sand within six tiles
+turns to the player and remarks on the ride's score in a speech bubble,
+without stopping the player.
 

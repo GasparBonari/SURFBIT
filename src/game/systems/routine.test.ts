@@ -5,7 +5,10 @@ import { TILE } from "../art/tiles";
 import type { RoutineStop, TimeOfDay } from "../maps/types";
 import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
 import { findPath, tileCenter, tileOf } from "./pathfinding";
-import { GIVE_UP_MS, JOG_SPEED, ROUTINE_SPEED, Routine, seatPoint, type RoutineBody } from "./routine";
+import {
+  GIVE_UP_MS, JOG_SPEED, PADDLE_SPEED, RIDE_SPEED, ROUTINE_SPEED, Routine, seatPoint, SURF_READY_MS,
+  type RoutineBody, type WaterMode,
+} from "./routine";
 
 function grid(rows: string[]): BlockedGrid {
   return rows.map((row) => Array.from(row, (cell) => cell === "#"));
@@ -54,6 +57,7 @@ class FakeBody implements RoutineBody {
 
   rise(point: Point) {
     this.seatedAt = undefined;
+    this.kneeling = undefined;
     this.roseAt = point;
     this.position = point;
   }
@@ -75,10 +79,52 @@ class FakeBody implements RoutineBody {
   emote(kind: EmoteKind) {
     this.emotes.push(kind);
   }
+
+  kneeling?: Dir;
+  working = 0;
+  mode: WaterMode = "land";
+  modes: WaterMode[] = [];
+  /** Positions passed through, to check nobody jumps. */
+  trail: Point[] = [];
+
+  kneel(facing: Dir) {
+    this.kneeling = facing;
+    this.facing = facing;
+  }
+
+  work() {
+    this.working++;
+  }
+
+  wade(mode: WaterMode) {
+    this.mode = mode;
+    this.modes.push(mode);
+  }
+
+  glide(target: Point, distance: number) {
+    const dx = target.x - this.position.x;
+    const dy = target.y - this.position.y;
+    const length = Math.hypot(dx, dy);
+    this.trail.push(this.position);
+    if (length <= distance) {
+      this.position = target;
+      return true;
+    }
+    this.position = { x: this.position.x + dx * distance / length, y: this.position.y + dy * distance / length };
+    return false;
+  }
 }
 
 function run(routine: Routine, body: FakeBody, blocked: BlockedGrid, ms: number, time: TimeOfDay = "day") {
   for (let elapsed = 0; elapsed < ms; elapsed += 16) routine.update(16, body, blocked, time);
+}
+
+/** Steps until `done` holds, failing after `ms`. */
+function runUntil(routine: Routine, body: FakeBody, blocked: BlockedGrid, done: () => boolean, ms = 30_000) {
+  for (let elapsed = 0; !done(); elapsed += 16) {
+    if (elapsed > ms) throw new Error("Timed out");
+    routine.update(16, body, blocked, "day");
+  }
 }
 
 describe("findPath", () => {
@@ -345,5 +391,112 @@ describe("Routine schedules", () => {
     run(routine, body, open, 1_008);
     expect(body.position.x - from).toBeCloseTo(JOG_SPEED * 63 * 16 / 1000, 0);
     expect(body.animationRate).toBeGreaterThan(1);
+  });
+});
+
+describe("Routine beach life", () => {
+  // Rows 2 and 3 are water: solid to walkers, open to a surfer on a board.
+  const beach = grid([
+    "......",
+    "......",
+    "######",
+    "######",
+  ]);
+  const surf: RoutineStop = {
+    x: 2, y: 1, action: "surf", facing: "down", lineup: { x: 4, y: 3 }, ride: { x: 0, y: 3 }, seconds: 20,
+  };
+  const elsewhere: RoutineStop = { x: 5, y: 0, action: "stand", facing: "down", seconds: 5 };
+
+  it("kneels to wax facing the board, keeps working, and stands before walking on", () => {
+    const stops: RoutineStop[] = [{ x: 1, y: 0, action: "wax", facing: "right", seconds: 2 }, elsewhere];
+    const body = new FakeBody(beach, { x: 1, y: 0 });
+    const routine = new Routine(stops, () => 0.5);
+    run(routine, body, beach, 1_000);
+    expect(body.kneeling).toBe("right");
+    expect(routine.kneels).toBe(true);
+    expect(routine.settled).toBe(false);
+    expect(body.working).toBeGreaterThan(30);
+
+    run(routine, body, beach, 1_100);
+    expect(body.kneeling).toBeUndefined();
+    expect(body.roseAt).toEqual(tileCenter(stops[0]));
+    expect(routine.walking).toBe(true);
+  });
+
+  it("paddles out to the lineup, waits, rides toward the ride tile and paddles back", () => {
+    const body = new FakeBody(beach, { x: 2, y: 1 });
+    const routine = new Routine([surf, elsewhere], () => 0);
+    run(routine, body, beach, 16);
+    expect(routine.surfPhase).toBe("ready");
+    expect(routine.offshore).toBe(false);
+
+    run(routine, body, beach, SURF_READY_MS);
+    expect(routine.surfPhase).toBe("out");
+    expect(body.mode).toBe("paddle");
+    expect(routine.offshore).toBe(true);
+
+    const out = Math.hypot(2 * TILE, 2 * TILE) / PADDLE_SPEED * 1000;
+    run(routine, body, beach, out + 100);
+    expect(body.position).toEqual(tileCenter(surf.lineup!));
+    expect(routine.surfPhase).toBe("wait");
+    expect(body.facing).toBe("left");
+
+    run(routine, body, beach, 3_000);
+    expect(routine.surfPhase).toBe("ride");
+    expect(body.mode).toBe("ride");
+    runUntil(routine, body, beach, () => routine.surfPhase !== "ride", 4 * TILE / RIDE_SPEED * 1000 + 100);
+    expect(body.position).toEqual(tileCenter(surf.ride!));
+    expect(routine.surfPhase).toBe("back");
+    expect(body.mode).toBe("paddle");
+  });
+
+  it("finishes the ride in progress and paddles in when the time is up", () => {
+    const body = new FakeBody(beach, { x: 2, y: 1 });
+    const routine = new Routine([{ ...surf, seconds: 8 }, elsewhere], () => 0);
+    run(routine, body, beach, 7_900);
+    expect(routine.surfPhase).toBe("ride");
+
+    run(routine, body, beach, 200);
+    expect(routine.surfPhase).toBe("ride");
+    runUntil(routine, body, beach, () => routine.surfPhase !== "ride");
+    expect(body.position).toEqual(tileCenter(surf.ride!));
+    expect(routine.surfPhase).toBe("in");
+    runUntil(routine, body, beach, () => routine.surfPhase === undefined);
+    expect(body.mode).toBe("land");
+    expect(body.position).toEqual(tileCenter(surf));
+    // Nothing jumps: each glide step stays short.
+    for (const [index, point] of body.trail.entries()) {
+      const next = body.trail[index + 1] ?? body.position;
+      expect(Math.hypot(next.x - point.x, next.y - point.y)).toBeLessThan(2);
+    }
+
+    run(routine, body, beach, 100);
+    expect(routine.walking).toBe(true);
+  });
+
+  it("paddles in when the schedule moves on, then walks to the next stop", () => {
+    const body = new FakeBody(beach, { x: 2, y: 1 });
+    const stops: RoutineStop[] = [{ ...surf, times: ["day"] }, { ...elsewhere, times: ["dusk"] }];
+    const routine = new Routine(stops, () => 0);
+    run(routine, body, beach, 4_000, "day");
+    expect(routine.offshore).toBe(true);
+    run(routine, body, beach, 16, "dusk");
+    expect(routine.surfPhase).toBe("in");
+    run(routine, body, beach, 6_000, "dusk");
+    expect(routine.offshore).toBe(false);
+    expect(body.mode).toBe("land");
+    expect(routine.walking || body.position.x === tileCenter(elsewhere).x).toBe(true);
+  });
+
+  it("brings a surfer back to the sand under reduced motion", () => {
+    const body = new FakeBody(beach, { x: 2, y: 1 });
+    const routine = new Routine([surf, elsewhere], () => 0);
+    run(routine, body, beach, 4_000);
+    expect(routine.offshore).toBe(true);
+    routine.settle(body, beach, "day");
+    expect(routine.offshore).toBe(false);
+    expect(body.mode).toBe("land");
+    expect(body.position).toEqual(tileCenter(surf));
+    expect(body.facing).toBe("down");
   });
 });

@@ -1,6 +1,9 @@
+import { drawFlames, drawFlatBoard, drawWake, FLAMES, FLAT_BOARD, WAKE } from "../src/game/art/beachLife";
 import { buildBuilding } from "../src/game/art/buildings";
-import { makeCanvas, type Ctx } from "../src/game/art/canvas";
-import { autoOutline, buildCharacterSheet, buildShadow, CHAR_H, CHAR_W, PLAYER_LOOK } from "../src/game/art/characters";
+import { makeCanvas, shade, type Ctx } from "../src/game/art/canvas";
+import {
+  autoOutline, buildCharacterSheet, buildShadow, buildWaterSheet, CHAR_H, CHAR_W, PLAYER_LOOK,
+} from "../src/game/art/characters";
 import { drawEmote, EMOTE_H, EMOTE_W, EMOTES } from "../src/game/art/emotes";
 import { P } from "../src/game/art/palette";
 import { drawMarker, PROPS, type PropSpec, type Tint } from "../src/game/art/props";
@@ -9,7 +12,10 @@ import { buildTileset, TILE } from "../src/game/art/tiles";
 import { drawFootprint, drawGull } from "../src/game/art/townProps";
 import { MAPS } from "../src/game/maps/index";
 import type { MapDef } from "../src/game/maps/types";
-import { buildingLightTextureKey, buildingTextureKey, npcSeatedTextureKey, npcTextureKey, propTextureKey, type ArtFrame } from "../src/game/textures";
+import {
+  buildingLightTextureKey, buildingTextureKey, npcBoardTextureKey, npcKneelingTextureKey, npcSeatedTextureKey,
+  npcTextureKey, npcWaterTextureKey, propTextureKey, type ArtFrame,
+} from "../src/game/textures";
 
 type Sprite = { canvas: HTMLCanvasElement; sheet?: ArtFrame["sheet"] };
 const characterSheet = { width: CHAR_W, height: CHAR_H };
@@ -38,6 +44,8 @@ function drawTownEffects() {
     ["footprint", drawStrip({ w: 5, h: 4 }, drawFootprint)],
     ["marker", drawStrip({ w: 7, h: 7 }, drawMarker)],
     ["emote", drawStrip({ w: EMOTE_W, h: EMOTE_H, frames: EMOTES.length }, drawEmote)],
+    ["fireFlames", drawStrip(FLAMES, drawFlames)],
+    ["surfWake", drawStrip(WAKE, drawWake)],
     ...Object.entries(SURF_SPRITES).map(([key, sprite]): [string, Sprite] => [key, drawStrip(sprite, sprite.draw)]),
   ]);
 }
@@ -55,10 +63,25 @@ function drawMapSprites({ key: map, kind, objects }: MapDef, sprites: Map<string
       sprites.set(buildingTextureKey(map, id), { canvas });
       if (lighting) sprites.set(buildingLightTextureKey(map, id), { canvas: lighting[0] });
     } else if (object.type === "npc") {
-      const canvas = buildCharacterSheet(object.look, Boolean(object.seat));
-      sprites.set(npcTextureKey(map, object.id), { canvas, sheet: characterSheet });
-      if (object.routine?.some(({ action }) => action === "sit")) {
-        sprites.set(npcSeatedTextureKey(map, object.id), { canvas: buildCharacterSheet(object.look, true), sheet: characterSheet });
+      const { id, look } = object;
+      const canvas = buildCharacterSheet(look, object.seat ? "seated" : "stand");
+      sprites.set(npcTextureKey(map, id), { canvas, sheet: characterSheet });
+      const actions = new Set(object.routine?.map(({ action }) => action));
+      if (actions.has("sit")) {
+        sprites.set(npcSeatedTextureKey(map, id), { canvas: buildCharacterSheet(look, "seated"), sheet: characterSheet });
+      }
+      if (actions.has("wax")) {
+        sprites.set(npcKneelingTextureKey(map, id), { canvas: buildCharacterSheet(look, "kneel"), sheet: characterSheet });
+        const [board, ctx] = makeCanvas(FLAT_BOARD.w, FLAT_BOARD.h);
+        drawFlatBoard(ctx, look.board ?? P.cream);
+        // Props take a selective outline in the darkest shade of their own color.
+        autoOutline(ctx, 0, 0, FLAT_BOARD.w, FLAT_BOARD.h, shade(look.board ?? P.cream, -0.5));
+        sprites.set(npcBoardTextureKey(map, id), { canvas: board });
+      }
+      if (actions.has("surf")) {
+        for (const pose of ["paddle", "ride"] as const) {
+          sprites.set(npcWaterTextureKey(map, id, pose), { canvas: buildWaterSheet(look, pose), sheet: characterSheet });
+        }
       }
     } else {
       const key = propTextureKey(object.prop, object.tint);
