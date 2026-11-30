@@ -12,6 +12,10 @@ export const DISPLAY_PROPS = [
   "beanShelf", "lessonBoard", "memberBoard",
 ] as const satisfies readonly (keyof typeof PROPS)[];
 
+/** Times of day follow the town lighting cycle; fixed Day or Night lighting holds one of them. */
+export const TIMES_OF_DAY = ["dawn", "day", "dusk", "night"] as const;
+export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
+
 export interface MapDef {
   key: MapKey;
   name: string;
@@ -19,8 +23,14 @@ export interface MapDef {
   ambience: "beach" | "shop";
   ground: string[];
   objects: MapObject[];
-  conversations?: ConversationTurn[][];
+  conversations?: Conversation[];
   spawns: Record<string, Spawn>;
+}
+
+export interface Conversation {
+  /** When the exchange plays; every time of day when omitted. */
+  times?: TimeOfDay[];
+  turns: ConversationTurn[];
 }
 
 /** A turn either says a line in the chatter bubble or shows an emote, never both. */
@@ -30,18 +40,22 @@ export interface ConversationTurn {
   emote?: EmoteKind;
 }
 
-export type RoutineAction = "stand" | "browse" | "look-around" | "sit";
+export type RoutineAction = "stand" | "browse" | "look-around" | "sit" | "leave";
 
 export interface RoutineStop {
-  /** The tile to stand on, or the furniture tile for `sit`. */
+  /** The tile to stand on, the furniture tile for `sit`, or a doorway tile for `leave`. */
   x: number;
   y: number;
   action: RoutineAction;
-  /** Required except for `look-around`, where it is the direction the glances return to. */
+  /** Required except for `look-around` (where glances return to it) and `leave`. */
   facing?: Dir;
   /** `sit` only: pixel offset from the furniture tile center to the seated feet. */
   seat?: { x: number; y: number };
   seconds: number;
+  /** When the stop is in the loop; every time of day when omitted. */
+  times?: TimeOfDay[];
+  /** `jog` doubles the speed of the walk to this stop. */
+  pace?: "walk" | "jog";
   /** Shown shortly after arriving, then every few seconds while there. */
   emote?: EmoteKind;
 }

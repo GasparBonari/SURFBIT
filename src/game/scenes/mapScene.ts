@@ -12,7 +12,7 @@ import type { Interaction, MapDef, MapKey } from "../maps/types";
 import { Ambient } from "../systems/ambient";
 import type { BlockedGrid } from "../systems/collision";
 import { Conversations } from "../systems/conversations";
-import { Daylight } from "../systems/daylight";
+import { Daylight, timeOfDay } from "../systems/daylight";
 import { Emotes } from "../systems/emotes";
 import { Interactions, WORLD_INTERACTION } from "../systems/interaction";
 import { Npc } from "../systems/Npc";
@@ -139,7 +139,7 @@ export function createMapScene(
         this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object, showEmote)] : []);
         this.reactions = new Reactions(this.npcs, showEmote);
         if (def.conversations?.length) this.conversations = new Conversations(this, def.conversations, this.npcs, emotes);
-        const talkingNpcs = this.npcs.filter((npc) => npc.definition.lines?.length || this.conversations?.dialogFor(npc));
+        const talkingNpcs = this.npcs.filter((npc) => npc.definition.lines?.length || this.conversations?.joins(npc));
         this.interactions = new Interactions(this, def.objects, talkingNpcs);
         this.ambient = new Ambient(this, def, ground, animated, player.sprite);
         const camera = this.cameras.main;
@@ -231,7 +231,7 @@ export function createMapScene(
             useUI.getState().openPanel("surf");
           } else if (action.kind === "talk") {
             npc?.turnToward(player.sprite);
-            const conversation = npc && this.conversations?.dialogFor(npc);
+            const conversation = npc && this.conversations?.dialogFor(npc, this.timeOfDay());
             useUI.getState().openDialog(conversation ?? action.lines.map((text) => ({ speaker: action.name, text })));
           } else if (action.kind === "read") {
             useUI.getState().openDialog(action.text.map((text) => ({ speaker: action.title, text })));
@@ -293,23 +293,30 @@ export function createMapScene(
       }
     }
 
+    /** Shops follow the town's clock and lighting setting too. */
+    private timeOfDay() {
+      return timeOfDay(this.worldElapsed, useSettings.getState().townLighting, prefersReducedMotion());
+    }
+
     update(time: number, delta: number) {
       if (!this.player) return;
       this.worldElapsed += delta;
       const reduced = prefersReducedMotion();
       const overlayOpen = isOverlayOpen(useUI.getState());
+      const now = this.timeOfDay();
       if (!this.transitioning) {
-        const npcSprites = this.npcs.map((npc) => npc.sprite);
-        this.player.update(delta, npcSprites, this.interactions?.reachesDoorway);
+        const present = () => this.npcs.filter((npc) => npc.present).map((npc) => npc.sprite);
+        this.player.update(delta, present(), this.interactions?.reachesDoorway);
         for (const npc of this.npcs) {
-          const obstacles = [this.player.sprite, ...npcSprites.filter((sprite) => sprite !== npc.sprite)];
-          npc.update(delta, this.blocked, obstacles, overlayOpen, reduced);
+          // Someone may have just stepped out of a doorway, so look again for each NPC.
+          const obstacles = [this.player.sprite, ...present().filter((sprite) => sprite !== npc.sprite)];
+          npc.update(delta, this.blocked, obstacles, { paused: overlayOpen, reduced, time: now });
         }
         if (!overlayOpen && !reduced) this.reactions?.update(delta, this.player.sprite);
         this.interactions?.update(time, this.player.sprite, this.player.direction);
       }
       this.conversations?.update(
-        delta, this.player.sprite, this.transitioning || overlayOpen || reduced, this.interactions?.targetNpc,
+        delta, this.player.sprite, this.transitioning || overlayOpen || reduced, now, this.interactions?.targetNpc,
       );
       this.emotes?.update(delta, {
         reduced,

@@ -349,7 +349,7 @@ traditional shop", so record this as a decision.
     marker or chatter bubble, and stop under reduced motion. Glances never
     interrupt a seated pose or an open dialog.
 
-- [ ] **7.8 Day and night schedules**
+- [x] **7.8 Day and night schedules**
   - Do: let routine stops and conversations name the times of day they
     run (`dawn`, `day`, `dusk`, `night`) using the town lighting cycle.
     Joggers and early surfers in the morning, busy shopfronts at midday,
@@ -446,3 +446,4 @@ traditional shop", so record this as a decision.
 - 2026-11-29 — Step 7.6 complete. Added map-authored NPC routines with stand, browse, look-around and sit stops, tile pathfinding, and validation for blocked, spawn and unreachable stops. Bea, Leo, Sol and Nico now move around town, and Teo, Jo, Eli and Finn make loops in their shops. Queued steps 7.7–7.10 for emotes, day and night schedules, surf life and town jobs. Checked the plaza, beach and Beach Club in Chromium.
 - 2026-11-29 — Step 7.7 complete. Added pixel emote balloons (note, ellipsis, exclaim, heart, coffee, wave) for routine stops and emote-only conversation turns. Idle and browsing NPCs now glance at a player who walks up, and NPCs passing each other sometimes trade a wave. Emotes hide under the chatter bubble and interaction marker and stop under reduced motion. Checked the plaza exchange and glances in Chromium.
 - 2026-11-29 — Step 7.6 follow-up. Renamed the beach surfer from Leo to Steve.
+- 2026-11-30 — Step 7.8 complete. Routine stops and conversations can now be scheduled for dawn, day, dusk or night, following the town lighting. Fixed Day and Night lighting use those schedules. A new `leave` stop sends an NPC through a door. Tali jogs the beach at dawn while Steve and Sol check the surf. Townsfolk browse shopfronts by day and gather on the shore at sunset, where Tali and Rui have a new exchange. At night six of nine townsfolk go home through the cottage and Beach Club doors, and Luz and Ivo stay on the deck with a night exchange. Shoppers leave through the exit mat at night. NPCs change schedules by walking, and shopkeepers stay at their counters. Verified the full cycle, switching live to Fixed Night, the Boards door mat, night dialogs and reduced motion in Chromium.

@@ -6,6 +6,7 @@ import { GLANCE_COOLDOWN_MS, Reactions, WAVE_COOLDOWN_MS, type Reactor } from ".
 
 class FakeNpc implements Reactor {
   glances: Point[] = [];
+  present = true;
   constructor(public sprite: Point, public walking = false, public canGlance = true) {}
   glanceAt(target: Point) {
     this.glances.push({ ...target });

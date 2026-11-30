@@ -1,8 +1,11 @@
 import { WEAR_SHOPKEEPER_LOOK } from "../art/characters";
 import { P } from "../art/palette";
-import type { MapDef } from "./types";
+import type { MapDef, TimeOfDay } from "./types";
 
 const jute = { color: P.sandDark, accent: P.sandLight };
+/** Shoppers come in during the day and head out through the mat at night. */
+const OPEN_HOURS: TimeOfDay[] = ["day", "dusk"];
+const SHOP_DOOR = { x: 9, y: 13 };
 
 const def: MapDef = {
   key: "wear",
@@ -70,10 +73,11 @@ const def: MapDef = {
     {
       type: "npc", id: "jo", x: 16, y: 8, behavior: "routine", name: "Jo",
       routine: [
-        { x: 17, y: 7, action: "browse", facing: "up", seconds: 7 },
-        { x: 13, y: 4, action: "stand", facing: "up", seconds: 4, emote: "note" },
-        { x: 13, y: 12, action: "browse", facing: "up", seconds: 7 },
-        { x: 4, y: 12, action: "browse", facing: "up", seconds: 7 },
+        { x: 17, y: 7, action: "browse", facing: "up", seconds: 7, times: OPEN_HOURS },
+        { x: 13, y: 4, action: "stand", facing: "up", seconds: 4, emote: "note", times: OPEN_HOURS },
+        { x: 13, y: 12, action: "browse", facing: "up", seconds: 7, times: OPEN_HOURS },
+        { x: 4, y: 12, action: "browse", facing: "up", seconds: 7, times: OPEN_HOURS },
+        { ...SHOP_DOOR, action: "leave", seconds: 30, times: ["night", "dawn"] },
       ],
       look: { skin: P.skin1, hair: P.woodDark, hairStyle: "short", shirt: P.coral, shorts: P.tealDark },
     },

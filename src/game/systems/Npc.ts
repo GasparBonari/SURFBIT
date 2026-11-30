@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { CHAR_H, SEATED_DROP, type Dir } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
 import { TILE } from "../art/tiles";
-import type { MapKey, MapObject } from "../maps/types";
+import type { MapKey, MapObject, TimeOfDay } from "../maps/types";
 import { npcSeatedTextureKey, npcTextureKey, requireTexture } from "../textures";
 import { Character } from "./character";
 import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
@@ -61,6 +61,11 @@ export class Npc extends Character implements Reactor {
     return this.routine ? this.routine.walking : this.destination !== undefined;
   }
 
+  /** Out in the map rather than behind a door. */
+  get present(): boolean {
+    return !this.routine?.hidden;
+  }
+
   /** Standing around rather than walking or seated. */
   get canGlance(): boolean {
     if (this.seated) return false;
@@ -80,7 +85,18 @@ export class Npc extends Character implements Reactor {
     this.pause(false);
   }
 
-  update(delta: number, blocked: BlockedGrid, obstacles: readonly Point[], paused: boolean, reduced: boolean) {
+  update(
+    delta: number,
+    blocked: BlockedGrid,
+    obstacles: readonly Point[],
+    { paused, reduced, time }: { paused: boolean; reduced: boolean; time: TimeOfDay },
+  ) {
+    if (this.routine) {
+      this.blocked = blocked;
+      this.obstacles = obstacles;
+      // The map opens with everyone where the schedule puts them, even behind an overlay.
+      if (!this.routine.started) this.routine.start(this.body, blocked, time);
+    }
     if (this.glance && !paused) {
       const { target, restore } = this.glance;
       this.glance.remainingMs -= delta;
@@ -94,13 +110,11 @@ export class Npc extends Character implements Reactor {
       this.stand();
     }
     if (this.routine) {
-      this.blocked = blocked;
-      this.obstacles = obstacles;
       if (paused) this.stand();
       else if (reduced) {
-        this.routine.settle(this.body);
+        this.routine.settle(this.body, blocked, time);
         this.stand();
-      } else this.routine.update(delta, this.body, blocked);
+      } else this.routine.update(delta, this.body, blocked, time);
       return;
     }
     if (this.definition.behavior === "idle") {
@@ -148,7 +162,7 @@ export class Npc extends Character implements Reactor {
 
   private readonly body: RoutineBody = {
     position: this.sprite,
-    step: (target, distance) => {
+    step: (target, distance, animationRate) => {
       const { x, y } = this.sprite;
       const dx = target.x - x;
       const dy = target.y - y;
@@ -159,7 +173,7 @@ export class Npc extends Character implements Reactor {
         this.stand();
         return false;
       }
-      this.walk(next.x, next.y);
+      this.walk(next.x, next.y, animationRate);
       return true;
     },
     face: (direction: Dir) => {
@@ -181,6 +195,14 @@ export class Npc extends Character implements Reactor {
       this.place(x, y);
     },
     place: ({ x, y }) => this.place(x, y),
+    hide: () => {
+      this.stand();
+      this.setVisible(false);
+    },
+    show: ({ x, y }) => {
+      this.place(x, y);
+      this.setVisible(true);
+    },
     emote: (kind) => this.onEmote(this, kind),
   };
 

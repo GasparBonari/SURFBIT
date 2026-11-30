@@ -4,7 +4,7 @@ import { P } from "../art/palette";
 import { planterTile, T } from "../art/tiles";
 import { buildBlocked, buildGround, validateMap } from "./build";
 import { MAPS } from "./index";
-import type { ConversationTurn, MapDef, MapObject, RoutineStop } from "./types";
+import type { Conversation, ConversationTurn, MapDef, MapObject, RoutineStop } from "./types";
 
 function makeMap(overrides: Partial<MapDef>): MapDef {
   return {
@@ -214,6 +214,27 @@ describe("validateMap", () => {
       expect(() => validateMap(routineMap([look, look], "wander"))).toThrow("needs a routine exactly when");
     });
 
+    describe("schedules", () => {
+      const doorMap = (routine: RoutineStop[]) => makeMap({
+        ground: [".....", ".....", ".....", "....."],
+        objects: [shop, walker(routine)],
+      });
+      const out: RoutineStop = { ...look, times: ["dawn", "day", "dusk"] };
+      const home: RoutineStop = { x: 3, y: 1, action: "leave", seconds: 5, times: ["night"] };
+
+      it("accepts stops for every time of day, leaving through a door at night", () => {
+        expect(() => validateMap(doorMap([out, home]))).not.toThrow();
+      });
+
+      it.each([
+        { routine: [out, { ...home, x: 1, y: 2 }], error: "stop 2 needs a doorway to leave through" },
+        { routine: [out, { ...home, times: ["day" as const] }], error: "needs a stop for night" },
+        { routine: [look, { ...home, times: [] }], error: "stop 2 needs at least one time of day" },
+      ])("rejects $error", ({ routine, error }) => {
+        expect(() => validateMap(doorMap(routine))).toThrow(error);
+      });
+    });
+
     it("rejects a stop that cannot be reached from home", () => {
       const map = makeMap({
         ground: ["..~..", "..~..", "..~.."],
@@ -224,11 +245,41 @@ describe("validateMap", () => {
   });
 
   describe("conversations", () => {
-    const chat = (turns: ConversationTurn[]) => makeMap({
+    const chat = (turns: ConversationTurn[], ...more: Conversation[]) => makeMap({
       objects: (["a", "b"] as const).map((id, x): MapObject => ({
         type: "npc", id, x, y: 0, look: PLAYER_LOOK, behavior: "idle", name: id,
       })),
-      conversations: [turns],
+      conversations: [{ turns }, ...more],
+    });
+    const hello: ConversationTurn[] = [{ speaker: "a", text: "Hi" }, { speaker: "b", text: "Hey" }];
+
+    it("lets the same pair keep one exchange per time of day", () => {
+      const evening = { times: ["night" as const], turns: hello };
+      const map = chat(hello, evening);
+      map.conversations![0].times = ["dawn", "day", "dusk"];
+      expect(() => validateMap(map)).not.toThrow();
+      expect(() => validateMap(chat(hello, evening))).toThrow('NPC "a" has more than one conversation at night');
+    });
+
+    it("rejects an exchange while a speaker is behind a door", () => {
+      const map = makeMap({
+        ground: [".....", ".....", ".....", "....."],
+        objects: [
+          shop,
+          { type: "npc", id: "a", x: 0, y: 2, look: PLAYER_LOOK, behavior: "idle", name: "a" },
+          {
+            type: "npc", id: "b", x: 1, y: 2, look: PLAYER_LOOK, behavior: "routine", name: "b",
+            routine: [
+              { x: 1, y: 3, action: "stand", facing: "left", seconds: 5, times: ["dawn", "day", "dusk"] },
+              { x: 3, y: 1, action: "leave", seconds: 5, times: ["night"] },
+            ],
+          },
+        ],
+        conversations: [{ turns: hello }],
+      });
+      expect(() => validateMap(map)).toThrow('NPC "b" is away for their conversation at night');
+      map.conversations![0].times = ["day"];
+      expect(() => validateMap(map)).not.toThrow();
     });
 
     it("accepts emote turns alongside lines", () => {

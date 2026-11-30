@@ -4,10 +4,11 @@ import { drawText, textWidth } from "../art/font";
 import { P } from "../art/palette";
 import { TILE } from "../art/tiles";
 import type { EmoteKind } from "../art/emotes";
-import type { ConversationTurn } from "../maps/types";
+import type { Conversation as ConversationDef, TimeOfDay } from "../maps/types";
 import type { Point } from "./collision";
 import type { Emotes, Rect } from "./emotes";
 import type { Npc } from "./Npc";
+import { runsAt } from "./routine";
 
 const RANGE = 5 * TILE;
 const TURN_MS = 3_200;
@@ -33,8 +34,10 @@ interface Turn {
 }
 
 interface Conversation {
+  times?: readonly TimeOfDay[];
   speakers: Npc[];
   turns: Turn[];
+  dialog: DialogLine[];
   length: number;
 }
 
@@ -58,7 +61,6 @@ function bubbleRows(text: string): string[] {
 
 export class Conversations {
   private readonly groups: Conversation[];
-  private readonly dialogs = new Map<Npc, DialogLine[]>();
   private readonly texture: Phaser.Textures.CanvasTexture;
   private readonly bubble: Phaser.GameObjects.Image;
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
@@ -68,9 +70,9 @@ export class Conversations {
   private drawn?: { left: number; top: number; width: number };
   private emoted?: Turn;
 
-  constructor(scene: Phaser.Scene, definitions: ConversationTurn[][], npcs: Npc[], private readonly emotes?: Emotes) {
+  constructor(scene: Phaser.Scene, definitions: ConversationDef[], npcs: Npc[], private readonly emotes?: Emotes) {
     const byId = new Map(npcs.map((npc) => [npc.definition.id, npc]));
-    this.groups = definitions.map((definition) => {
+    this.groups = definitions.map(({ times, turns: definition }) => {
       let start = 0;
       const turns = definition.map(({ speaker, text, emote }): Turn => {
         const npc = byId.get(speaker);
@@ -83,8 +85,7 @@ export class Conversations {
       const speakers = [...new Set(turns.map(({ npc }) => npc))];
       // Emote turns only play overhead; the dialog keeps the spoken lines.
       const dialog = turns.flatMap(({ npc, text }) => text ? [{ speaker: npc.definition.name, text }] : []);
-      for (const npc of speakers) this.dialogs.set(npc, dialog);
-      return { speakers, turns, length: start };
+      return { times, speakers, turns, dialog, length: start };
     });
     const texture = scene.textures.createCanvas(BUBBLE_KEY, BUBBLE_WIDTH, BUBBLE_HEIGHT);
     if (!texture) throw new Error("Could not create the NPC chatter texture");
@@ -93,8 +94,19 @@ export class Conversations {
     this.bubble = scene.add.image(0, 0, BUBBLE_KEY).setOrigin(0.5, 1).setDepth(100_005).setVisible(false);
   }
 
-  dialogFor(npc: Npc): readonly DialogLine[] | undefined {
-    return this.dialogs.get(npc);
+  joins(npc: Npc): boolean {
+    return this.groups.some(({ speakers }) => speakers.includes(npc));
+  }
+
+  /**
+   * The exchange the NPC has at this time of day. Otherwise their own lines
+   * (undefined here), or any exchange of theirs when they have no lines.
+   */
+  dialogFor(npc: Npc, time: TimeOfDay): readonly DialogLine[] | undefined {
+    const groups = this.groups.filter(({ speakers }) => speakers.includes(npc));
+    const current = groups.find(({ times }) => runsAt(times, time));
+    if (current) return current.dialog;
+    return npc.definition.lines?.length ? undefined : groups[0]?.dialog;
   }
 
   /** World bounds of the visible bubble, tail included. */
@@ -110,10 +122,11 @@ export class Conversations {
     };
   }
 
-  update(delta: number, player: Point, paused: boolean, target?: Npc) {
-    const group = paused ? undefined : this.groups.find(({ speakers }) => speakers.some(({ sprite }) =>
-      (sprite.x - player.x) ** 2 + (sprite.y - player.y) ** 2 <= RANGE ** 2,
-    ));
+  update(delta: number, player: Point, paused: boolean, time: TimeOfDay, target?: Npc) {
+    // An exchange plays at its times once every speaker is out and has arrived.
+    const group = paused ? undefined : this.groups.find(({ times, speakers }) => runsAt(times, time)
+      && speakers.every((npc) => npc.present && !npc.walking)
+      && speakers.some(({ sprite }) => (sprite.x - player.x) ** 2 + (sprite.y - player.y) ** 2 <= RANGE ** 2));
     if (this.active !== group) {
       this.active = group;
       this.elapsed = 0;

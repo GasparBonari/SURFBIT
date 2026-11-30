@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { daylightAt } from "./daylight";
+import { daylightAt, timeOfDay } from "./daylight";
 
 const atSecond = (seconds: number) => daylightAt(seconds * 1000, "cycle", false);
 
@@ -25,4 +25,15 @@ it("uses a steady look when selected or when reduced motion is on", () => {
   expect(daylightAt(300_000, "cycle", true)).toEqual(day);
   expect(daylightAt(300_000, "day", false)).toEqual(day);
   expect(daylightAt(0, "night", true)).toEqual(night);
+});
+
+it("names the time of day from the same cycle and honors fixed lighting", () => {
+  const at = (seconds: number) => timeOfDay(seconds * 1000, "cycle", false);
+
+  expect([0, 164, 165, 244, 245, 384, 385, 479, 480].map(at))
+    .toEqual(["day", "day", "dusk", "dusk", "night", "night", "dawn", "dawn", "day"]);
+  expect(timeOfDay(300_000, "day", false)).toBe("day");
+  expect(timeOfDay(0, "night", false)).toBe("night");
+  expect(timeOfDay(300_000, "cycle", true)).toBe("day");
+  expect(timeOfDay(0, "night", true)).toBe("night");
 });

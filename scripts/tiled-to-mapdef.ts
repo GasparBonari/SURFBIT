@@ -5,7 +5,7 @@ import { PROPS, type Tint } from "../src/game/art/props";
 import { LEGEND, TILE, TILE_NAMES, type TileName } from "../src/game/art/tiles";
 import { validateMap } from "../src/game/maps/build";
 import { MAPS } from "../src/game/maps/index";
-import { DISPLAY_PROPS, type BuildingStyle, type ConversationTurn, type Interaction, type MapDef, type MapKey, type MapObject, type RoutineStop, type Spawn } from "../src/game/maps/types";
+import { DISPLAY_PROPS, TIMES_OF_DAY, type BuildingStyle, type Conversation, type Interaction, type MapDef, type MapKey, type MapObject, type RoutineStop, type Spawn, type TimeOfDay } from "../src/game/maps/types";
 
 const terrain = new Map<TileName, string>(
   Object.entries(LEGEND).flatMap(([code, { tiles }]) => tiles.map((tile) => [tile, code] as const)),
@@ -78,18 +78,26 @@ function lines(value: unknown, field: string): string[] {
   return list(value, field).map((line, index) => string(line, `${field}[${index}]`, true));
 }
 
-function conversations(value: unknown, field: string): ConversationTurn[][] {
+function times(value: unknown, field: string): TimeOfDay[] {
+  return list(value, field).map((time, index) => oneOf(time, `${field}[${index}]`, TIMES_OF_DAY));
+}
+
+function conversations(value: unknown, field: string): Conversation[] {
   const data = JSON.parse(string(value, field)) as unknown;
-  return list(data, field).map((conversation, index) =>
-    list(conversation, `${field}[${index}]`).map((turn) => {
-      const { speaker, text, emote } = record(turn, "conversation turn");
-      return {
-        speaker: string(speaker, "turn.speaker"),
-        text: optional(text, "turn.text", string),
-        emote: optional(emote, "turn.emote", (value, field) => oneOf(value, field, EMOTES)),
-      };
-    }),
-  );
+  return list(data, field).map((value, index) => {
+    const conversation = record(value, `${field}[${index}]`);
+    return {
+      times: optional(conversation.times, `${field}[${index}].times`, times),
+      turns: list(conversation.turns, `${field}[${index}].turns`).map((turn) => {
+        const { speaker, text, emote } = record(turn, "conversation turn");
+        return {
+          speaker: string(speaker, "turn.speaker"),
+          text: optional(text, "turn.text", string),
+          emote: optional(emote, "turn.emote", (value, field) => oneOf(value, field, EMOTES)),
+        };
+      }),
+    };
+  });
 }
 
 function interaction(value: unknown): Interaction {
@@ -124,10 +132,12 @@ function routine(value: unknown, field: string): RoutineStop[] {
     if (typeof seconds !== "number" || !(seconds > 0)) throw new Error(`${field}[${index}].seconds must be a positive number`);
     return {
       x: integer(stop.x, `${field}[${index}].x`), y: integer(stop.y, `${field}[${index}].y`),
-      action: oneOf(stop.action, `${field}[${index}].action`, ["stand", "browse", "look-around", "sit"]),
+      action: oneOf(stop.action, `${field}[${index}].action`, ["stand", "browse", "look-around", "sit", "leave"]),
       facing: optional(stop.facing, `${field}[${index}].facing`, (value, field) => oneOf(value, field, DIRS)),
       seat: optional(stop.seat, `${field}[${index}].seat`, seat),
       seconds,
+      times: optional(stop.times, `${field}[${index}].times`, times),
+      pace: optional(stop.pace, `${field}[${index}].pace`, (value, field) => oneOf(value, field, ["walk", "jog"])),
       emote: optional(stop.emote, `${field}[${index}].emote`, (value, field) => oneOf(value, field, EMOTES)),
     };
   });

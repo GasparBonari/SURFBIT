@@ -105,16 +105,21 @@ bench glow warm.
 
 ### NPCs (town)
 
-| NPC | Behavior | Look |
-|---|---|---|
-| Tali | Chats with Rui by the plaza inlay and waves at the end | Red tee, straw hat. Points to Boards and Goods. |
-| Rui | Chats with Tali by the plaza inlay | Yellow tee, backward cap. Points to the beach stairs. |
-| Bea | routine: watches the water's edge, sits on the beach bench, returns home | Teal tee, bucket hat. Gives a tide tip. |
-| Imani | idle on the beach by the Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
-| Surfer carrying a board (Steve) | routine: watches the shoreline, stands by the boards in the sand, looks around at home | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
-| Shopper (Sol) | routine: Gear window, browses the surf rack, sits on the plaza bench | Blue tee |
-| Shopper (Nico) | routine: Wear window, reads the notice board, sits on the plaza bench, looks around the plaza | Light-blue tee |
-| Luz and Ivo | Sit across from each other at the western table on the Beach Club deck | Coral and sky tees. Chat over coffee after a surf, opening with a coffee emote and ending with a heart. |
+The town follows the lighting cycle (ARCHITECTURE → Outdoor lighting): early
+risers at dawn, busy shopfronts by day, the shore at sunset, and most people
+home behind a cottage or Beach Club door at night. The cottages are homes
+only; nobody can follow them inside.
+
+| NPC | Dawn | Day | Dusk | Night | Look |
+|---|---|---|---|---|---|
+| Tali | Jogs the beach | Chats with Rui by the plaza inlay and waves at the end | Watches the sunset with Rui on the shore and chats | West cottage | Red tee, straw hat. Points to Boards and Goods. |
+| Rui | East cottage | Chats with Tali by the plaza inlay | Watches the sunset with Tali | East cottage | Yellow tee, backward cap. Points to the beach stairs. |
+| Bea | West cottage | Water's edge, beach bench, Goods window, home spot on the sand | Water's edge | West cottage | Teal tee, bucket hat. Gives a tide tip. |
+| Imani | Watches for sets on the beach | Watches for sets, reads the Beach Club chalkboard | Watches for sets | Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
+| Surfer carrying a board (Steve) | Shoreline and the boards in the sand | Shoreline, boards in the sand, Boards window, looks around | Shoreline | East cottage | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
+| Shopper (Sol) | Surf rack, then the shore | Gear window, surf rack, plaza bench | Shore | East cottage | Blue tee |
+| Shopper (Nico) | Wear window, notice board, plaza bench, looks around the plaza | Same loop | Same loop | Same loop, under the lamps | Light-blue tee |
+| Luz and Ivo | Seated across the western table on the Beach Club deck, chatting over coffee after a surf (coffee emote, ends with a heart) | Same | Same | Same seats, a quieter exchange under the deck lights | Coral and sky tees. |
 
 ---
 
@@ -164,7 +169,8 @@ Shopkeeper: bearded man, white cap with wave mark, white SURFBIT tee
 (`idle`, behind the counter).
 
 Mina browses the center-left board rack and walks around nearby. Teo makes a
-loop: the board display, the fin table and the board rack.
+loop: the board display, the fin table and the board rack. At night and dawn,
+Teo leaves through the exit mat and comes back in during the day.
 
 ---
 
@@ -213,7 +219,8 @@ rack uses `narrowRug`), log posts at the entrance.
 Shopkeeper: curly-haired woman, white cap, cream tee (`idle`, behind the counter).
 
 Ada browses the hoodie rack and walks around nearby. Jo makes a loop: the swim
-rack, the wall mirror, the cap table and the tee table.
+rack, the wall mirror, the cap table and the tee table. At night and dawn,
+Jo leaves through the exit mat and comes back in during the day.
 
 The Wave Trucker Cap is displayed for sale at Goods (§8).
 
@@ -437,7 +444,8 @@ cream wave mark, cream shorts, cream bucket hat. Lani points shoppers to the
 caps by the window and the stickers by the door.
 
 Ines browses the wave tees and walks around the display table. Eli makes a
-loop: the bottle fridge, the sticker rack, the cap shelf and the mirror.
+loop: the bottle fridge, the sticker rack, the cap shelf and the mirror. At
+night and dawn, Eli leaves through the exit mat and comes back in during the day.
 
 ---
 
@@ -616,6 +624,7 @@ invite you to book a lesson or rent a board; no prices.
 
 Sana wanders near the café table and looks toward it between walks. Finn sits
 at the table, then browses the lesson board and board rack and stops by the bean shelf.
+Finn arrives at dawn for coffee and leaves through the exit mat at night.
 
 ---
 

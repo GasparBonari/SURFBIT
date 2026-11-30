@@ -3,8 +3,8 @@ import { PROPS, type PropSpec } from "../art/props";
 import { shoreline } from "../art/shore";
 import { LEGEND, planterTile, T, TILE } from "../art/tiles";
 import { findPath } from "../systems/pathfinding";
-import { stopGoal } from "../systems/routine";
-import type { MapDef, MapObject } from "./types";
+import { runsAt, stopGoal } from "../systems/routine";
+import { TIMES_OF_DAY, type MapDef, type MapObject } from "./types";
 
 interface Footprint {
   x: number;
@@ -168,17 +168,29 @@ export function validateMap(def: MapDef): void {
   }
 
   const spawnTiles = new Set(Object.values(def.spawns).map(({ x, y }) => `${x},${y}`));
+  // Building doors and the tiles of enter and exit props, where an NPC can go out of sight.
+  const doorways = new Set<string>();
+  for (const object of def.objects) {
+    if (object.type === "building") doorways.add(`${object.door.x},${object.door.y}`);
+    if (object.type !== "prop" || (object.interact?.kind !== "enter" && object.interact?.kind !== "exit")) continue;
+    const { x, y, w, h } = getFootprint(object);
+    for (let row = y; row < y + h; row++) for (let col = x; col < x + w; col++) doorways.add(`${col},${row}`);
+  }
   for (const object of def.objects) {
     if (object.type !== "npc" || !object.routine) continue;
     const { id, routine } = object;
     if (routine.length < 2 || object.seat) throw new Error(`${map} NPC "${id}" needs at least two stops and a standing home`);
+    const missing = TIMES_OF_DAY.find((time) => !routine.some(({ times }) => runsAt(times, time)));
+    if (missing) throw new Error(`${map} NPC "${id}" needs a stop for ${missing}`);
     const otherHomes = new Set([...npcHomes].filter((home) => home !== `${object.x},${object.y}`));
     for (const [index, stop] of routine.entries()) {
       const label = `${map} NPC "${id}" stop ${index + 1}`;
       const { x, y, action, facing, seat } = stop;
       if (!containsTile(bounds, x, y)) throw new Error(`${label} is out of bounds at (${x}, ${y})`);
       if (!(stop.seconds > 0)) throw new Error(`${label} needs a positive duration`);
-      if (!facing && action !== "look-around") throw new Error(`${label} needs a facing`);
+      if (stop.times?.length === 0) throw new Error(`${label} needs at least one time of day`);
+      if (!facing && action !== "look-around" && action !== "leave") throw new Error(`${label} needs a facing`);
+      if (action === "leave" && !doorways.has(`${x},${y}`)) throw new Error(`${label} needs a doorway to leave through`);
       if (action === "sit") {
         if (!seat || !seatFits(x, y, seat) || otherHomes.has(`${x},${y}`)) {
           throw new Error(`${label} needs a free seat on solid furniture`);
@@ -193,8 +205,11 @@ export function validateMap(def: MapDef): void {
     }
   }
 
+  const routines = new Map(def.objects.flatMap((object) =>
+    object.type === "npc" && object.routine ? [[object.id, object.routine] as const] : []));
   const conversationSpeakers = new Set<string>();
-  for (const conversation of def.conversations ?? []) {
+  for (const { times = TIMES_OF_DAY, turns: conversation } of def.conversations ?? []) {
+    if (times.length === 0) throw new Error(`${map} conversations need at least one time of day`);
     const speakers = new Set(conversation.map(({ speaker }) => speaker));
     if (speakers.size < 2 || conversation.some(({ text }) => text !== undefined && !text.trim())) {
       throw new Error(`${map} conversations need at least two speakers and nonempty turns`);
@@ -205,8 +220,16 @@ export function validateMap(def: MapDef): void {
     if (!conversation.some(({ text }) => text)) throw new Error(`${map} conversations need at least one line of text`);
     for (const speaker of speakers) {
       if (!npcIds.has(speaker)) throw new Error(`${map} has unknown conversation speaker "${speaker}"`);
-      if (conversationSpeakers.has(speaker)) throw new Error(`${map} NPC "${speaker}" has multiple conversations`);
-      conversationSpeakers.add(speaker);
+      for (const time of times) {
+        if (conversationSpeakers.has(`${speaker}@${time}`)) {
+          throw new Error(`${map} NPC "${speaker}" has more than one conversation at ${time}`);
+        }
+        conversationSpeakers.add(`${speaker}@${time}`);
+        const routine = routines.get(speaker);
+        if (routine && !routine.some((stop) => stop.action !== "leave" && runsAt(stop.times, time))) {
+          throw new Error(`${map} NPC "${speaker}" is away for their conversation at ${time}`);
+        }
+      }
     }
   }
 

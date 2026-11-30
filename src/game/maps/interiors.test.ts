@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "../../commerce/mock/catalog";
 import { buildBlocked, getFootprint, validateMap } from "./build";
 import { MAPS } from "./index";
-import type { MapDef } from "./types";
+import { runsAt } from "../systems/routine";
+import type { MapDef, MapObject, TimeOfDay } from "./types";
 
 const shops = ["boards", "wear", "gear", "goods", "workshop", "beach-club"] as const;
 
@@ -26,6 +27,39 @@ function reachableFromSpawn(def: MapDef, spawn: string) {
 
   return (x: number, y: number) => visited.has(`${x},${y}`);
 }
+
+type NpcDef = Extract<MapObject, { type: "npc" }>;
+
+/** Out in the map at that time rather than behind a door. */
+function outAt(npc: NpcDef, time: TimeOfDay) {
+  return !npc.routine || npc.routine.some((stop) => stop.action !== "leave" && runsAt(stop.times, time));
+}
+
+describe("day and night schedules", () => {
+  it.each(Object.keys(MAPS))("keeps someone to talk to at night in %s", async (key) => {
+    const def = await MAPS[key as keyof typeof MAPS]();
+    const speakers = new Set(def.conversations?.flatMap(({ turns }) => turns.map(({ speaker }) => speaker)));
+    const talkers = def.objects.filter((object): object is NpcDef =>
+      object.type === "npc" && (Boolean(object.lines?.length) || speakers.has(object.id)));
+    expect(talkers.filter((npc) => outAt(npc, "night")).length).toBeGreaterThan(0);
+  });
+
+  it("keeps every shopkeeper and club host at the counter at all times", async () => {
+    for (const shop of shops) {
+      const staff = (await MAPS[shop]()).objects.filter((object): object is NpcDef =>
+        object.type === "npc" && Boolean(object.lines?.length));
+      expect(staff.length, shop).toBeGreaterThan(0);
+      for (const npc of staff) expect(npc.behavior, `${shop} ${npc.name}`).toBe("idle");
+    }
+  });
+
+  it("sends most townsfolk home through a door at night and out again by day", async () => {
+    const townsfolk = (await MAPS.town()).objects.filter((object): object is NpcDef => object.type === "npc");
+    const home = townsfolk.filter((npc) => !outAt(npc, "night"));
+    expect(home.length).toBeGreaterThan(townsfolk.length / 2);
+    for (const npc of townsfolk) expect(outAt(npc, "day"), npc.name).toBe(true);
+  });
+});
 
 describe("shop interiors", () => {
   it.each(shops)("connects %s to the town door and its displays", async (shop) => {
@@ -66,7 +100,7 @@ describe("shop interiors", () => {
   it("keeps the town conversation participants reachable", async () => {
     const def = await MAPS.town();
     const reachable = reachableFromSpawn(def, "default");
-    const speakers = new Set(def.conversations?.flatMap((turns) => turns.map(({ speaker }) => speaker)));
+    const speakers = new Set(def.conversations?.flatMap(({ turns }) => turns.map(({ speaker }) => speaker)));
     expect(speakers.size).toBeGreaterThanOrEqual(2);
     for (const object of def.objects) {
       if (object.type === "npc" && speakers.has(object.id)) {

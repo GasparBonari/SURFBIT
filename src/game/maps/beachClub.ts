@@ -1,6 +1,10 @@
 import { BEACH_CLUB_COACH_LOOK, BEACH_CLUB_HOST_LOOK } from "../art/characters";
 import { P } from "../art/palette";
-import type { MapDef } from "./types";
+import type { MapDef, TimeOfDay } from "./types";
+
+/** Guests start with dawn-patrol coffee and head out through the mat at night. */
+const CLUB_HOURS: TimeOfDay[] = ["dawn", "day", "dusk"];
+const SHOP_DOOR = { x: 9, y: 13 };
 
 const def: MapDef = {
   key: "beach-club",
@@ -51,10 +55,11 @@ const def: MapDef = {
     {
       type: "npc", id: "finn", x: 11, y: 6, behavior: "routine", name: "Finn",
       routine: [
-        { x: 10, y: 6, action: "sit", facing: "left", seat: { x: 3, y: 8 }, seconds: 14, emote: "coffee" },
-        { x: 12, y: 5, action: "browse", facing: "up", seconds: 6 },
-        { x: 15, y: 9, action: "browse", facing: "up", seconds: 6 },
-        { x: 7, y: 5, action: "stand", facing: "up", seconds: 5 },
+        { x: 10, y: 6, action: "sit", facing: "left", seat: { x: 3, y: 8 }, seconds: 14, emote: "coffee", times: CLUB_HOURS },
+        { x: 12, y: 5, action: "browse", facing: "up", seconds: 6, times: CLUB_HOURS },
+        { x: 15, y: 9, action: "browse", facing: "up", seconds: 6, times: CLUB_HOURS },
+        { x: 7, y: 5, action: "stand", facing: "up", seconds: 5, times: CLUB_HOURS },
+        { ...SHOP_DOOR, action: "leave", seconds: 30, times: ["night"] },
       ],
       look: { skin: P.skin1, hair: P.woodDark, hairStyle: "short", shirt: P.hibiscus, shorts: P.navy },
     },

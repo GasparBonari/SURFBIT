@@ -2,19 +2,33 @@ import type Phaser from "phaser";
 import type { TownLighting } from "@/state/settings";
 import { ellipse, makeCanvas } from "../art/canvas";
 import { P } from "../art/palette";
+import type { TimeOfDay } from "../maps/types";
 
 const DAY = { warmth: 0, shade: 0, glow: 0 };
 const NIGHT = { warmth: 0, shade: 0.64, glow: 1 };
 const CYCLE_SECONDS = 480;
+const SUNSET = 165;
+const NIGHTFALL = 245;
+const DAYBREAK = 385;
 const PHASES = [
   [0, DAY],
-  [165, DAY],
+  [SUNSET, DAY],
   [205, { warmth: 0.29, shade: 0.17, glow: 0.25 }],
-  [245, NIGHT],
-  [385, NIGHT],
+  [NIGHTFALL, NIGHT],
+  [DAYBREAK, NIGHT],
   [439, { warmth: 0.16, shade: 0.14, glow: 0.12 }],
   [CYCLE_SECONDS, DAY],
 ] as const;
+/** Dusk spans the fade into night and dawn the fade back to daylight. */
+const TIMES = [[SUNSET, "day"], [NIGHTFALL, "dusk"], [DAYBREAK, "night"], [CYCLE_SECONDS, "dawn"]] as const;
+
+/** The schedule NPCs follow, matching what `daylightAt` shows. */
+export function timeOfDay(elapsedMs: number, mode: TownLighting, reducedMotion: boolean): TimeOfDay {
+  if (mode === "night") return "night";
+  if (mode === "day" || reducedMotion) return "day";
+  const second = (elapsedMs / 1000) % CYCLE_SECONDS;
+  return TIMES.find(([end]) => second < end)?.[1] ?? "day";
+}
 
 export function daylightAt(elapsedMs: number, mode: TownLighting, reducedMotion: boolean) {
   if (mode === "night") return NIGHT;

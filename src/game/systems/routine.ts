@@ -1,10 +1,12 @@
 import type { Dir } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
-import type { RoutineStop } from "../maps/types";
+import type { RoutineStop, TimeOfDay } from "../maps/types";
 import type { BlockedGrid, Point } from "./collision";
 import { findPath, isOpen, neighbours, tileCenter, tileOf, type Tile } from "./pathfinding";
 
 export const ROUTINE_SPEED = 28;
+export const JOG_SPEED = 56;
+const JOG_ANIMATION_RATE = 1.75;
 /** How long a blocked walker waits before moving on to its next stop. */
 export const GIVE_UP_MS = 2_500;
 /** A stop's emote follows arrival by a beat, then repeats while the NPC stays. */
@@ -20,14 +22,23 @@ const SIDES: Record<Dir, readonly [Dir, Dir]> = {
 export interface RoutineBody {
   readonly position: Point;
   /** Moves up to `distance` px toward `target` with collision; false when nothing moved. */
-  step(target: Point, distance: number): boolean;
+  step(target: Point, distance: number, animationRate: number): boolean;
   face(direction: Dir): void;
   /** Whether the character could stand, or sit when `seated`, at the point without overlapping anyone. */
   isFree(point: Point, seated: boolean): boolean;
   sit(seat: Point, facing: Dir): void;
   rise(point: Point): void;
   place(point: Point): void;
+  /** Goes through the doorway it stands on, out of sight and out of the way. */
+  hide(): void;
+  /** Comes back out through the doorway at the point. */
+  show(point: Point): void;
   emote(kind: EmoteKind): void;
+}
+
+/** Whether something scheduled for `times` runs at `time`. */
+export function runsAt(times: readonly TimeOfDay[] | undefined, time: TimeOfDay): boolean {
+  return !times || times.includes(time);
 }
 
 /** Tiles a character may end its walk on for this stop. */
@@ -48,6 +59,8 @@ function near(a: Point, b: Point) {
 
 export class Routine {
   private index = -1;
+  private time: TimeOfDay = "day";
+  private inside = false;
   private path: Point[] = [];
   private arrived = false;
   private waitMs = 0;
@@ -64,17 +77,51 @@ export class Routine {
     return this.seatedFrom !== undefined;
   }
 
+  get started(): boolean {
+    return this.index >= 0;
+  }
+
   get walking(): boolean {
     return this.index >= 0 && !this.arrived;
   }
 
-  /** Standing at a stop, where turning to look at someone doesn't break a pose. */
-  get settled(): boolean {
-    return this.arrived && !this.seated;
+  /** Behind a door after a `leave` stop. */
+  get hidden(): boolean {
+    return this.inside;
   }
 
-  update(delta: number, body: RoutineBody, blocked: BlockedGrid) {
-    if (this.index < 0) this.advance(body, blocked);
+  /** Standing at a stop, where turning to look at someone doesn't break a pose. */
+  get settled(): boolean {
+    return this.arrived && !this.seated && !this.inside;
+  }
+
+  /**
+   * Places the character at the first stop for this time of day, so a map
+   * opens with everyone already where their schedule puts them. Falls back to
+   * walking there from home when that spot is taken.
+   */
+  start(body: RoutineBody, blocked: BlockedGrid, time: TimeOfDay) {
+    this.time = time;
+    const index = this.stops.findIndex(({ times }) => runsAt(times, time));
+    const stop = this.stops[index];
+    if (stop) {
+      const goal = stopGoal(stop, blocked);
+      const spot = [stop, ...neighbours(stop)].find((tile) => goal(tile)
+        && (stop.action === "leave" || body.isFree(tileCenter(tile), false)));
+      if (spot) {
+        body.place(tileCenter(spot));
+        this.index = index;
+        this.path = [];
+        this.arrive(body);
+        return;
+      }
+    }
+    this.advance(body, blocked);
+  }
+
+  update(delta: number, body: RoutineBody, blocked: BlockedGrid, time: TimeOfDay) {
+    if (this.index < 0) this.start(body, blocked, time);
+    else if (time !== this.time) this.reschedule(body, blocked, time);
     if (!this.arrived) {
       this.walk(delta, body, blocked);
       return;
@@ -84,9 +131,13 @@ export class Routine {
     else this.act(delta, body);
   }
 
-  /** Reduced motion: finish the current walk in one jump so nobody stays parked mid-path. */
-  settle(body: RoutineBody) {
-    if (this.arrived || this.index < 0) return;
+  /**
+   * Reduced motion: finish the current walk in one jump so nobody stays parked
+   * mid-path. A new time of day waits until motion resumes, then they walk.
+   */
+  settle(body: RoutineBody, blocked: BlockedGrid, time: TimeOfDay) {
+    if (this.index < 0) this.start(body, blocked, time);
+    if (this.arrived) return;
     const destination = this.path.at(-1) ?? body.position;
     if (!body.isFree(destination, false)) return;
     body.place(destination);
@@ -94,15 +145,27 @@ export class Routine {
     this.arrive(body);
   }
 
+  /** Leaves a stop that isn't on the new schedule right away, by walking. */
+  private reschedule(body: RoutineBody, blocked: BlockedGrid, time: TimeOfDay) {
+    this.time = time;
+    if (runsAt(this.stops[this.index].times, time)) return;
+    if (this.arrived) this.remainingMs = 0;
+    else this.advance(body, blocked);
+  }
+
   private advance(body: RoutineBody, blocked: BlockedGrid) {
     const from = tileOf(body.position);
     for (let attempt = 0; attempt < this.stops.length; attempt++) {
       this.index = (this.index + 1) % this.stops.length;
-      const path = findPath(blocked, from, stopGoal(this.stops[this.index], blocked));
+      const stop = this.stops[this.index];
+      if (!runsAt(stop.times, this.time)) continue;
+      const path = findPath(blocked, from, stopGoal(stop, blocked));
       if (!path) continue;
       this.path = path.map(tileCenter);
       this.arrived = false;
       this.waitMs = 0;
+      // Already there, as when a stop is the only one at this time of day: stay put.
+      if (this.snap(body)) this.arrive(body);
       return;
     }
     // Nowhere to go: rest here and try again later.
@@ -111,18 +174,25 @@ export class Routine {
     this.remainingMs = GIVE_UP_MS;
   }
 
-  private walk(delta: number, body: RoutineBody, blocked: BlockedGrid) {
+  /** Drops path points already reached; true once the path is done. */
+  private snap(body: RoutineBody): boolean {
     while (this.path.length && near(body.position, this.path[0])) {
       // Snap away float drift so standing spots stay on whole pixels.
       body.place(this.path[0]);
       this.path.shift();
     }
-    const target = this.path[0];
-    if (!target) {
+    return this.path.length === 0;
+  }
+
+  private walk(delta: number, body: RoutineBody, blocked: BlockedGrid) {
+    if (this.snap(body)) {
       this.arrive(body);
       return;
     }
-    if (body.step(target, ROUTINE_SPEED * delta / 1000)) {
+    const target = this.path[0];
+    const jog = this.stops[this.index].pace === "jog";
+    const speed = jog ? JOG_SPEED : ROUTINE_SPEED;
+    if (body.step(target, speed * delta / 1000, jog ? JOG_ANIMATION_RATE : 1)) {
       this.waitMs = 0;
       return;
     }
@@ -138,7 +208,10 @@ export class Routine {
     this.cueMs = this.cueDelay(stop);
     this.glance = undefined;
     this.emoteMs = EMOTE_DELAY_MS;
-    if (stop.action === "sit" && stop.facing) {
+    if (stop.action === "leave") {
+      this.inside = true;
+      body.hide();
+    } else if (stop.action === "sit" && stop.facing) {
       const seat = seatPoint(stop);
       // Someone else took the seat: skip it.
       if (!body.isFree(seat, true)) {
@@ -159,7 +232,28 @@ export class Routine {
       body.rise(this.seatedFrom);
       this.seatedFrom = undefined;
     }
+    if (this.inside) {
+      const stop = this.stops[this.index];
+      if (this.nextStop() === this.index) {
+        this.remainingMs = stop.seconds * 1000;
+        return;
+      }
+      // Wait for the doorway to clear before stepping out.
+      const doorway = tileCenter(stop);
+      if (!body.isFree(doorway, false)) return;
+      body.show(doorway);
+      this.inside = false;
+    }
     this.advance(body, blocked);
+  }
+
+  /** The next stop on the current schedule, which may be this one again. */
+  private nextStop(): number {
+    for (let step = 1; step <= this.stops.length; step++) {
+      const index = (this.index + step) % this.stops.length;
+      if (runsAt(this.stops[index].times, this.time)) return index;
+    }
+    return this.index;
   }
 
   private act(delta: number, body: RoutineBody) {
@@ -171,7 +265,7 @@ export class Routine {
         this.emoteMs = EMOTE_REPEAT_MS;
       }
     }
-    if (stop.action === "sit") return;
+    if (stop.action === "sit" || stop.action === "leave") return;
     if (stop.action === "stand") {
       if (stop.facing) body.face(stop.facing);
       return;
@@ -195,7 +289,7 @@ export class Routine {
     const center = tileCenter(stop);
     const sideways = facing === "up" || facing === "down";
     const target = { x: center.x + (sideways ? offset : 0), y: center.y + (sideways ? 0 : offset) };
-    if (!near(body.position, target) && body.step(target, ROUTINE_SPEED * delta / 2000)) return;
+    if (!near(body.position, target) && body.step(target, ROUTINE_SPEED * delta / 2000, 1)) return;
     body.face(facing);
   }
 

@@ -44,7 +44,7 @@ export class Emotes {
   update(delta: number, { reduced, paused, target, avoid }: EmoteFrame) {
     for (const [npc, entry] of this.shown) {
       if (!paused) entry.remainingMs -= delta;
-      if (reduced || entry.remainingMs <= 0) {
+      if (reduced || entry.remainingMs <= 0 || !npc.present) {
         entry.image.destroy();
         this.shown.delete(npc);
         continue;

@@ -1,6 +1,6 @@
 import { SURFER_LOOK } from "../art/characters";
 import { P } from "../art/palette";
-import type { MapDef, MapObject } from "./types";
+import type { MapDef, MapObject, TimeOfDay } from "./types";
 
 type Prop = Extract<MapObject, { type: "prop" }>;
 
@@ -9,6 +9,9 @@ function placeProps(prop: Prop["prop"], tiles: [x: number, y: number][]): Prop[]
 }
 
 const stripedAwnings = { window: P.flagBlue, door: P.terracotta };
+const DAYLIGHT: TimeOfDay[] = ["dawn", "day", "dusk"];
+const WEST_COTTAGE = { x: 4, y: 5 };
+const EAST_COTTAGE = { x: 20, y: 5 };
 
 const def: MapDef = {
   key: "town",
@@ -137,25 +140,44 @@ const def: MapDef = {
     { type: "prop", prop: "boardsInSand", x: 24, y: 31, interact: { kind: "surf", label: "the waves" } },
     { type: "prop", prop: "volleyballNet", x: 2, y: 38 },
     {
-      type: "npc", id: "tali", x: 25, y: 17, behavior: "idle", facing: "right", name: "Tali",
+      type: "npc", id: "tali", x: 25, y: 17, behavior: "routine", name: "Tali",
+      routine: [
+        { x: 25, y: 17, action: "stand", facing: "right", seconds: 30, times: ["day"] },
+        { x: 30, y: 39, action: "stand", facing: "down", seconds: 30, times: ["dusk"] },
+        { ...WEST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
+        { x: 3, y: 32, action: "stand", facing: "right", seconds: 2, times: ["dawn"], pace: "jog" },
+        { x: 44, y: 34, action: "look-around", facing: "down", seconds: 3, times: ["dawn"], pace: "jog" },
+      ],
       look: { skin: P.skin3, hair: P.woodDeep, hairStyle: "long", shirt: P.hibiscus, shorts: P.navy, hat: { style: "straw", color: P.thatchLight, brim: P.woodDark } },
     },
     {
-      type: "npc", id: "rui", x: 27, y: 17, behavior: "idle", facing: "left", name: "Rui",
+      type: "npc", id: "rui", x: 27, y: 17, behavior: "routine", name: "Rui",
+      routine: [
+        { x: 27, y: 17, action: "stand", facing: "left", seconds: 30, times: ["day"] },
+        { x: 31, y: 39, action: "stand", facing: "down", seconds: 30, times: ["dusk"] },
+        { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["night", "dawn"] },
+      ],
       look: { skin: P.skin2, hair: P.ink, hairStyle: "short", shirt: P.sun, shorts: P.tealDark, hat: { style: "backwardCap", color: P.deepBlue, brim: P.navy } },
     },
     {
       type: "npc", id: "bea", x: 8, y: 31, behavior: "routine", name: "Bea",
       routine: [
-        { x: 27, y: 41, action: "look-around", facing: "right", seconds: 9, emote: "heart" },
-        { x: 15, y: 29, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12 },
-        { x: 8, y: 31, action: "stand", facing: "down", seconds: 6 },
+        { x: 27, y: 41, action: "look-around", facing: "right", seconds: 9, emote: "heart", times: ["day", "dusk"] },
+        { x: 15, y: 29, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12, times: ["day"] },
+        { x: 28, y: 12, action: "browse", facing: "up", seconds: 8, times: ["day"] },
+        { x: 8, y: 31, action: "stand", facing: "down", seconds: 6, times: ["day"] },
+        { ...WEST_COTTAGE, action: "leave", seconds: 30, times: ["night", "dawn"] },
       ],
       look: { skin: P.skin1, hair: P.woodDark, hairStyle: "curly", shirt: P.productTeal, shorts: P.coralDark, hat: { style: "bucket", color: P.cream, brim: P.sandDark } },
       lines: ["Set your towel above the wet sand. The tide comes in quickly here."],
     },
     {
-      type: "npc", id: "imani", x: 43, y: 30, behavior: "idle", name: "Imani",
+      type: "npc", id: "imani", x: 43, y: 30, behavior: "routine", name: "Imani",
+      routine: [
+        { x: 43, y: 30, action: "look-around", facing: "down", seconds: 20, times: DAYLIGHT },
+        { x: 49, y: 27, action: "stand", facing: "up", seconds: 6, times: ["day"] },
+        { x: 47, y: 23, action: "leave", seconds: 30, times: ["night"] },
+      ],
       look: { skin: P.skin4, hair: P.ink, hairStyle: "bun", shirt: P.lilac, shorts: P.navyDark },
       lines: [
         "I grab a coffee at the Beach Club before I come down here to watch for sets.",
@@ -165,9 +187,11 @@ const def: MapDef = {
     {
       type: "npc", id: "leo", x: 34, y: 33, behavior: "routine", name: "Steve",
       routine: [
-        { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10, emote: "exclaim" },
-        { x: 23, y: 32, action: "stand", facing: "right", seconds: 7 },
-        { x: 34, y: 33, action: "look-around", facing: "down", seconds: 6 },
+        { x: 40, y: 38, action: "look-around", facing: "right", seconds: 10, emote: "exclaim", times: DAYLIGHT },
+        { x: 23, y: 32, action: "stand", facing: "right", seconds: 7, times: ["dawn", "day"] },
+        { x: 10, y: 12, action: "stand", facing: "up", seconds: 6, times: ["day"] },
+        { x: 34, y: 33, action: "look-around", facing: "down", seconds: 6, times: ["day"] },
+        { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
       ],
       look: SURFER_LOOK,
       lines: [
@@ -178,9 +202,11 @@ const def: MapDef = {
     {
       type: "npc", id: "sol", x: 45, y: 13, behavior: "routine", name: "Sol",
       routine: [
-        { x: 45, y: 12, action: "stand", facing: "up", seconds: 6 },
-        { x: 48, y: 13, action: "browse", facing: "up", seconds: 8 },
-        { x: 34, y: 23, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12, emote: "note" },
+        { x: 45, y: 12, action: "stand", facing: "up", seconds: 6, times: ["day"] },
+        { x: 48, y: 13, action: "browse", facing: "up", seconds: 8, times: ["dawn", "day"] },
+        { x: 34, y: 23, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12, emote: "note", times: ["day"] },
+        { x: 45, y: 36, action: "look-around", facing: "down", seconds: 10, times: ["dawn", "dusk"] },
+        { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
       ],
       look: { skin: P.skin1, hair: P.sunDark, hairStyle: "ponytail", shirt: P.flagBlue, shorts: P.cream, hat: { style: "cap", color: P.cream, brim: P.navy } },
       lines: ["Gear has fresh wax and leashes. I always forget a leash."],
@@ -258,21 +284,48 @@ const def: MapDef = {
     ]),
   ],
   conversations: [
-    [
-      { speaker: "tali", text: "Boards first? It's just northwest of the plaza." },
-      { speaker: "rui", text: "I'll meet you on the sand by the south stairs." },
-      { speaker: "tali", text: "I'll grab a towel at Goods. Look for the red roof." },
-      { speaker: "rui", text: "Save me a spot while I check the tide." },
-      { speaker: "tali", emote: "wave" },
-    ],
-    [
-      { speaker: "ivo", emote: "coffee" },
-      { speaker: "luz", text: "Coffee tastes better after a surf." },
-      { speaker: "ivo", text: "Especially with that view." },
-      { speaker: "luz", text: "Dawn patrol again tomorrow?" },
-      { speaker: "ivo", text: "Same table afterwards?" },
-      { speaker: "luz", emote: "heart" },
-    ],
+    {
+      times: ["day"],
+      turns: [
+        { speaker: "tali", text: "Boards first? It's just northwest of the plaza." },
+        { speaker: "rui", text: "I'll meet you on the sand by the south stairs." },
+        { speaker: "tali", text: "I'll grab a towel at Goods. Look for the red roof." },
+        { speaker: "rui", text: "Save me a spot while I check the tide." },
+        { speaker: "tali", emote: "wave" },
+      ],
+    },
+    {
+      times: ["dusk"],
+      turns: [
+        { speaker: "rui", text: "Made it down before the sun dropped." },
+        { speaker: "tali", text: "Look at the color on the water." },
+        { speaker: "rui", text: "Steve says it'll be glassy at first light." },
+        { speaker: "tali", text: "Then I'm running the beach at dawn." },
+        { speaker: "rui", emote: "heart" },
+      ],
+    },
+    {
+      times: DAYLIGHT,
+      turns: [
+        { speaker: "ivo", emote: "coffee" },
+        { speaker: "luz", text: "Coffee tastes better after a surf." },
+        { speaker: "ivo", text: "Especially with that view." },
+        { speaker: "luz", text: "Dawn patrol again tomorrow?" },
+        { speaker: "ivo", text: "Same table afterwards?" },
+        { speaker: "luz", emote: "heart" },
+      ],
+    },
+    {
+      times: ["night"],
+      turns: [
+        { speaker: "ivo", emote: "note" },
+        { speaker: "luz", text: "The deck is so calm once the lights are on." },
+        { speaker: "ivo", text: "You can hear every wave from here." },
+        { speaker: "luz", text: "Dawn patrol is early, though." },
+        { speaker: "ivo", text: "One more song, then home." },
+        { speaker: "luz", emote: "ellipsis" },
+      ],
+    },
   ],
   spawns: {
     default: { x: 28, y: 20, facing: "down" },

@@ -1,9 +1,12 @@
 import { BOARDS_SHOPKEEPER_LOOK } from "../art/characters";
 import { P } from "../art/palette";
-import type { MapDef } from "./types";
+import type { MapDef, TimeOfDay } from "./types";
 
 const jute = { color: P.sandDark, accent: P.sandLight };
 const brand = { color: P.signTeal, accent: P.cream };
+/** Shoppers come in during the day and head out through the mat at night. */
+const OPEN_HOURS: TimeOfDay[] = ["day", "dusk"];
+const SHOP_DOOR = { x: 9, y: 13 };
 
 const def: MapDef = {
   key: "boards",
@@ -70,9 +73,10 @@ const def: MapDef = {
     {
       type: "npc", id: "teo", x: 7, y: 8, behavior: "routine", name: "Teo",
       routine: [
-        { x: 7, y: 5, action: "browse", facing: "up", seconds: 8, emote: "heart" },
-        { x: 15, y: 12, action: "browse", facing: "up", seconds: 6 },
-        { x: 4, y: 9, action: "browse", facing: "up", seconds: 7 },
+        { x: 7, y: 5, action: "browse", facing: "up", seconds: 8, emote: "heart", times: OPEN_HOURS },
+        { x: 15, y: 12, action: "browse", facing: "up", seconds: 6, times: OPEN_HOURS },
+        { x: 4, y: 9, action: "browse", facing: "up", seconds: 7, times: OPEN_HOURS },
+        { ...SHOP_DOOR, action: "leave", seconds: 30, times: ["night", "dawn"] },
       ],
       look: { skin: P.skin4, hair: P.ink, hairStyle: "short", shirt: P.sky, shorts: P.tealDark },
     },

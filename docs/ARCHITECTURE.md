@@ -212,9 +212,15 @@ export interface MapDef {
   ambience: "beach" | "shop";
   ground: string[];                   // ASCII rows, all the same length
   objects: MapObject[];
-  conversations?: ConversationTurn[][]; // each exchange is a list of turns
+  conversations?: Conversation[];
   spawns: Record<string, Spawn>;      // "default", "from-boards", "door", …
 }
+
+export const TIMES_OF_DAY = ["dawn", "day", "dusk", "night"] as const;
+export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
+
+// times defaults to every time of day
+export interface Conversation { times?: TimeOfDay[]; turns: ConversationTurn[] }
 
 // speaker is an NPC ID; a turn has either text or an emote (see art/emotes.ts)
 export interface ConversationTurn { speaker: string; text?: string; emote?: EmoteKind }
@@ -252,11 +258,13 @@ export type MapObject =
       routine?: RoutineStop[]; name: string; lines?: string[] };
 
 export interface RoutineStop {
-  x: number; y: number;                         // stand tile, or furniture tile for "sit"
-  action: "stand" | "browse" | "look-around" | "sit";
-  facing?: Dir;                                 // required except for "look-around"
+  x: number; y: number;                         // stand tile, furniture tile for "sit", doorway for "leave"
+  action: "stand" | "browse" | "look-around" | "sit" | "leave";
+  facing?: Dir;                                 // required except for "look-around" and "leave"
   seat?: { x: number; y: number };              // "sit" only, as for seated NPCs
   seconds: number;
+  times?: TimeOfDay[];                          // when the stop is in the loop; all times by default
+  pace?: "walk" | "jog";                        // jog doubles the speed of the walk here
   emote?: EmoteKind;                            // shown 0.5 s after arriving, then every 9 s
 }
 ```
@@ -282,10 +290,13 @@ export const MAPS: Record<MapKey, () => Promise<MapDef>> = {
 `validateMap` checks the rectangular ground grid, tile characters, object
 footprints, doors, NPC homes, routines, conversation speakers and spawns. Each
 exchange needs at least two speakers from that map, and each NPC can join one
-exchange. A routine needs two or more stops, each in bounds, with a positive
-duration and a facing (except `look-around`). Standing stops must be open tiles
+exchange at each time of day, and a routine speaker needs a stop that isn't
+`leave` at each of the exchange's times. A routine needs two or more stops, each in bounds, with a positive
+duration and a facing (except `look-around` and `leave`), and at least one
+stop for every time of day. A `times` list can't be empty. Standing stops must be open tiles
 that are not spawns or other NPCs' homes. Sit stops need solid furniture and
-a seat offset like seated NPCs. Every stop must be reachable from home.
+a seat offset like seated NPCs. Leave stops must be a building door or a tile
+of an `enter` or `exit` prop. Every stop must be reachable from home.
 `buildGround` and `buildBlocked` expect valid map data. Autotiling uses adjacent
 tiles within the map and picks terrain variants deterministically by cell
 coordinates.
@@ -345,7 +356,8 @@ or their exact color values.
 | `npc` | Point at the home tile | NPC ID | `look`, `behavior`, `name` (dialog name), optional `facing`, `seat`, `routine` (required for `behavior: "routine"`), and solo `lines` |
 
 For shared dialogue, add a string map property `conversations` containing
-JSON, for example `[[{"speaker":"tali","text":"Boards first?"},{"speaker":"rui","text":"See you there."}]]`.
+JSON, for example `[{"times":["day"],"turns":[{"speaker":"tali","text":"Boards first?"},{"speaker":"rui","text":"See you there."}]}]`.
+Routine stops in an NPC's `data` take the same `times` and `pace` fields as the map types.
 
 For example, set the `data` property on a `spawn` point named `door` to
 `{"facing":"up"}`. Include the spawn keys used by the map's entry points.
@@ -420,8 +432,8 @@ looks and prop tints, then run `npm run check`.
   in pixels from the center of a furniture tile. Offsets are integers between
   −8 and 8 on each axis. The art exporter draws bent legs and lowers the
   torso in the same frame. The furniture footprint still blocks movement.
-- A routine NPC (`behavior: "routine"`) starts at home and loops through its
-  `routine` stops. It walks a four-way tile path around solids
+- A routine NPC (`behavior: "routine"`) loops through its `routine` stops.
+  Its home tile is where validation checks that every stop can be reached. It walks a four-way tile path around solids
   (`systems/pathfinding.ts`) at wander speed. If the player or another NPC
   blocks it for 2.5 s, it heads for its next stop instead. At a stop it holds
   its facing (`stand`), shuffles 6 px along the display and back (`browse`),
@@ -432,6 +444,21 @@ looks and prop tints, then run `npm run check`.
   An open overlay pauses the routine. Under reduced motion, a walker jumps to
   the end of its current path and then stays still. `systems/routine.ts` holds
   this logic and works without Phaser.
+- Day and night schedules: a stop with `times` is only in the loop at those
+  times of day (`timeOfDay` in `systems/daylight.ts`). When the time changes,
+  an NPC at or walking to a stop that is no longer scheduled gets up if seated
+  and walks to its next scheduled stop. Nobody switches by jumping. A `leave` stop walks
+  onto a doorway and hides the NPC there: it stops being an obstacle, a Talk
+  target, a conversation speaker or a reaction. It stays inside while that stop is the only one
+  scheduled, then steps out of the same doorway once it is clear. A stop that
+  is the only one at the current time is held without walking. `pace: "jog"`
+  walks to that stop at 56 px/s with a faster stride.
+- When a map opens, each routine NPC starts at its first stop for the current
+  time of day (seated on a free side of furniture, or already inside for
+  `leave`), so returning from a shop at night doesn't replay everyone walking
+  home. If that spot is taken, the NPC walks there from home. Under reduced motion, NPCs keep
+  their spots when the time changes and follow the new schedule once motion
+  resumes or the map reloads.
 
 ## Outdoor lighting
 
@@ -444,6 +471,12 @@ draws each façade's lighting with the same layout as its daylight sprite.
 Interaction markers and speech bubbles render above the lighting layers.
 The settings store saves Cycle, Day or Night. Cycle uses steady daylight
 when reduced motion is active, and fixed Day and Night apply immediately.
+
+`timeOfDay` names the schedule NPCs follow from the same clock: `day` until
+the sunset fade starts (0–165 s), `dusk` through the fade to night (165–245 s),
+`night` (245–385 s), and `dawn` through the fade back to daylight (385–480 s).
+Fixed Day and Night pick `day` and `night`, and Cycle under reduced motion
+picks `day`. Shop interiors use the same time of day as the town.
 
 ## World interactions
 
@@ -472,7 +505,10 @@ exchange from the beginning, with the speaker included on each dialog line.
 An NPC with solo `lines` can still open its own dialog when it has no exchange.
 A turn with an `emote` instead of `text` shows that emote above the speaker
 for 1.6 s with no bubble, and the dialog skips it. Each exchange needs at
-least one line of text.
+least one line of text. An exchange with `times` only plays at those times of
+day, and only once every speaker is out and not walking. Talk opens the
+speaker's exchange for the current time. If they have none, Talk uses their own
+`lines`, or their first exchange if they have no lines.
 
 ### Emotes and reactions
 

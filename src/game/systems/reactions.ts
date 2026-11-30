@@ -11,6 +11,8 @@ const WAVE_CHANCE = 0.5;
 /** What proximity reactions need from an NPC. */
 export interface Reactor {
   readonly sprite: Point;
+  /** False while behind a door; nobody reacts to or with them. */
+  readonly present: boolean;
   readonly walking: boolean;
   readonly canGlance: boolean;
   glanceAt(target: Point): void;
@@ -52,7 +54,7 @@ export class Reactions<T extends Reactor> {
 
     for (const [index, npc] of npcs.entries()) {
       this.glanceCooldown[index] -= delta;
-      const close = within(npc.sprite, player, GLANCE_RANGE);
+      const close = npc.present && within(npc.sprite, player, GLANCE_RANGE);
       if (react && close && !this.nearPlayer[index] && this.glanceCooldown[index] <= 0 && npc.canGlance) {
         npc.glanceAt(player);
         this.glanceCooldown[index] = GLANCE_COOLDOWN_MS;
@@ -64,7 +66,7 @@ export class Reactions<T extends Reactor> {
       for (let b = a + 1; b < npcs.length; b++) {
         const pair = a * npcs.length + b;
         this.pairCooldown[pair] -= delta;
-        const close = within(npcs[a].sprite, npcs[b].sprite, WAVE_RANGE);
+        const close = npcs[a].present && npcs[b].present && within(npcs[a].sprite, npcs[b].sprite, WAVE_RANGE);
         const passing = npcs[a].walking || npcs[b].walking;
         if (react && close && !this.nearPair[pair] && passing && this.pairCooldown[pair] <= 0) {
           this.pairCooldown[pair] = WAVE_COOLDOWN_MS;

@@ -39,6 +39,11 @@ export class Character {
     this.sprite.setPosition(x, y).setDepth(y);
   }
 
+  protected setVisible(visible: boolean) {
+    this.sprite.setVisible(visible);
+    this.shadow.setVisible(visible);
+  }
+
   /** Swaps to another sheet with the same frame layout, such as a seated one. */
   protected useSheet(texture: string) {
     this.sprite.stop();
