@@ -623,8 +623,12 @@ Pushing right adds speed and pulling left stalls. Past the shoulder the
 rider can't outrun the wave. Distance scores double within the pocket gap.
 Hazards come from a seeded RNG ahead of the rider. Tokens add points, kelp
 slows the board, and rocks or the curl end the ride. `systems/surfView.ts`
-draws the ride with world-anchored tile sprites: the shared water tiles,
-the wave face and the whitewater. It draws the rider from `surferLook`.
+draws the ride: the shared water tiles, then the wave painted per pixel by
+`surfWaveColumn` (`art/surf.ts`) into one canvas texture around the view
+every 90 ms, with a 32 px margin each side so the camera can move between
+repaints, plus the board's 1.1 s foam trail. It draws the rider from
+`surferLook` in five side-on stances (`buildSurfStanceSheet`) and picks the
+stance and board tilt from the steering.
 Daylight runs with no fixtures, so the town's lighting carries over.
 
 `useSurf` holds the phase (`off`, `riding`, `result`), score, seconds left and

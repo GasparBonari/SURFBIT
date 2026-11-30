@@ -642,13 +642,23 @@ scene of its own, not a map: no ground grid, no doors and no products.
 
 **View:** the world's three-quarter view, looking along the coast. Open water
 fills the screen using the town's water tiles. One wave runs left to right
-across the middle: a foam crest on top, then the face lit Water Light under
-the lip, Water in the middle, and Water Deep at the base, with a dashed
-Foam Shade trough line. Whitewater fills everything left of the curl. The
-curl is a diagonal foam front with a Water Deeper barrel shadow beneath it.
+across the middle, painted pixel by pixel: a scalloped foam crest that
+throws spray near the curl, then the face lit Water Light under the lip,
+Water in the middle and Water Deep at the base, with streaks of water
+climbing it and a dashed Foam Shade trough line. Over the pocket the lip
+thickens and arcs out and down from the crest as a sheet of foam, landing
+near the curl. The tube under it is lit Water Light where the lip is thin and
+darkens through Water Deep and Water Deeper to Navy Dark at the back. Behind
+the curl a rounded foam ball rolls out of the tube, and cloudy whitewater
+settles lower and breaks into patches further back. Shading uses flat bands
+with short ordered-dither blends, not dither everywhere. Far along the
+shoulder the face slowly lowers.
 
-**Rider:** the player's look (barefoot, no backpack) standing on a coral board
-seen from above, nose to the right. Spray comes off the tail while riding.
+**Rider:** the player's look (barefoot, no backpack) on a coral board seen
+from above, nose to the right, in a side-on surf stance: knees bent, arms
+out. They pump along the wave, lean back with the nose up to climb or stall,
+and drive forward with the nose down to drop. Spray comes off the tail while
+steering, and the board leaves a fading foam trail on the face.
 
 **Things on the face:** sun-yellow wave-mark tokens, small rocks with a foam
 ring, and kelp patches. They are spaced at least four tiles apart so there's

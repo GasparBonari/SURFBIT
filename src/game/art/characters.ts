@@ -617,6 +617,80 @@ export function buildWaterSheet(look: Look, mode: WaterPose): HTMLCanvasElement 
   return canvas;
 }
 
+/** The surf session rider's frames, side-on facing the way they ride. */
+export const SURF_STANCES = ["ride", "pump", "climb", "drop", "stall"] as const;
+export type SurfStance = (typeof SURF_STANCES)[number];
+export const SURFER_W = 24;
+
+/** Crouch depth, how far the upper body leans toward the nose, and where each hand reaches. */
+const STANCE: Record<SurfStance, { crouch: number; lean: number; front: [number, number]; back: [number, number] }> = {
+  ride: { crouch: 2, lean: 0, front: [20, 17], back: [3, 18] },
+  pump: { crouch: 4, lean: 0, front: [20, 20], back: [3, 21] },
+  climb: { crouch: 1, lean: -1, front: [21, 12], back: [3, 22] },
+  drop: { crouch: 4, lean: 1, front: [21, 21], back: [7, 12] },
+  stall: { crouch: 1, lean: -2, front: [21, 15], back: [2, 17] },
+};
+
+/** A 2 px stroke between two points, for bent knees and outstretched arms. */
+function limb(ctx: Ctx, [x0, y0]: [number, number], [x1, y1]: [number, number], color: string) {
+  const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let i = 0; i <= steps; i++) {
+    rect(ctx, Math.round(x0 + (x1 - x0) * i / steps), Math.round(y0 + (y1 - y0) * i / steps), 2, 2, color);
+  }
+}
+
+function drawSurfStance(ctx: Ctx, look: Look, stance: SurfStance) {
+  const { crouch, lean, front, back } = STANCE[stance];
+  const legs = look.wetsuit ? look.shirt : look.skin;
+  const sleeve = look.wetsuit ? look.shirt : look.skin;
+  const hip: [number, number] = [11 + lean, 21 + crouch];
+  const knee = 26 - Math.floor(crouch / 3);
+  // Far arm and leg first: the back of the body, toward the tail.
+  limb(ctx, [hip[0] - 2, hip[1] - 7], back, sleeve);
+  rect(ctx, back[0], back[1], 2, 2, look.skin);
+  limb(ctx, hip, [7, knee], look.wetsuit ? legs : look.shorts);
+  limb(ctx, [7, knee], [6, 28], legs);
+  rect(ctx, 5, 29, 3, 1, shade(look.skin, 0.08));
+  rect(ctx, 5, 30, 4, 1, shade(look.skin, -0.17));
+  limb(ctx, [hip[0] + 1, hip[1]], [16, knee], look.wetsuit ? legs : look.shorts);
+  limb(ctx, [16, knee], [16, 28], legs);
+  rect(ctx, 16, 29, 3, 1, shade(look.skin, 0.08));
+  rect(ctx, 16, 30, 4, 1, shade(look.skin, -0.17));
+  const shorts = look.wetsuit ? look.shirt : look.shorts;
+  rect(ctx, hip[0] - 3, hip[1] - 2, 7, 3, shorts);
+  rect(ctx, hip[0] - 3, hip[1], 7, 1, shade(shorts, -0.25));
+  // Torso, leaning with the stance.
+  const top = hip[1] - 9;
+  const tx = hip[0] - 3 + lean;
+  rect(ctx, tx, top + 1, 7, 7, look.shirt);
+  rect(ctx, tx + 1, top, 5, 1, look.shirt);
+  rect(ctx, tx, top + 2, 1, 6, shade(look.shirt, -0.16));
+  px(ctx, tx + 5, top + 1, shade(look.shirt, 0.3));
+  ctx.save();
+  ctx.translate(tx - 1, top - 14);
+  drawHead(ctx, look, "right", 0);
+  ctx.restore();
+  limb(ctx, [tx + 5, top + 2], front, sleeve);
+  rect(ctx, front[0], front[1], 2, 2, look.skin);
+}
+
+/**
+ * The surf session rider: one 24 × 32 frame per stance, facing right. The
+ * board is a separate sprite; feet stand on the bottom rows.
+ */
+export function buildSurfStanceSheet(look: Look): HTMLCanvasElement {
+  const rider: Look = { ...look, board: undefined, backpack: undefined, guitar: undefined, barefoot: true };
+  const [canvas, ctx] = makeCanvas(SURFER_W * SURF_STANCES.length, CHAR_H);
+  SURF_STANCES.forEach((stance, index) => {
+    ctx.save();
+    ctx.translate(index * SURFER_W, 0);
+    drawSurfStance(ctx, rider, stance);
+    ctx.restore();
+    autoOutline(ctx, index * SURFER_W, 0, SURFER_W, CHAR_H, P.outline);
+  });
+  return canvas;
+}
+
 export function buildShadow(): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(14, 5);
   ellipse(ctx, 7, 2, 6, 2, P.shadow);

@@ -219,7 +219,9 @@ Full scene layouts: [SCENES.md](SCENES.md).
 | Footprints | — | fade over 2.5 s |
 | NPC chatter | one pixel speech bubble per turn | 3.2 s per turn, 9 s between exchanges |
 | NPC emotes | 11 × 11 balloon with a 7 × 5 icon, chatter-bubble ink and paper | 1.6 s each; glances 1.4 s |
-| Surf wave, whitewater, curl | 4 | 300 ms, in step with the water |
+| Surf wave, barrel, whitewater | repainted in place | every 90 ms |
+| Surf rider | ride, pump, climb, drop, stall | pumps every 260 ms (130 ms pushing); climb, drop and stall while steering |
+| Surf board trail | — | fades over 1.1 s |
 | Surf tokens | 4 (rim glint) | 150 ms per frame |
 | Surf spray | 3 | 90 ms per frame |
 | Wipeout splash | 3 | 120 ms per frame, then holds |
@@ -229,8 +231,9 @@ Full scene layouts: [SCENES.md](SCENES.md).
 **Reduced motion** (OS setting or in-game toggle): no gulls, sway,
 flicker, lighting transitions, ambient chatter, NPC emotes, glances, fire flicker, surfing in town, waxing or strumming hands, or camera fades. Water tiles, the shore overlay,
 the town swells and the surf wave still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
-The surf session drops tail spray, token glints, the splash animation and the
-wipeout camera shake, and the ride itself plays the same.
+The surf session drops tail spray, the board's foam trail, the rider's pumping,
+token glints, the splash animation and the wipeout camera shake. Steering
+stances still show, and the ride itself plays the same.
 
 Outdoor light uses the daylight reference as its baseline. Warm Terracotta
 Dark tint colors sunset and dawn, deep Indigo shades the town at night, and
