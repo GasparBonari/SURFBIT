@@ -245,30 +245,31 @@ describe("validateMap", () => {
   });
 
   describe("beach life", () => {
-    // Rows 2 to 4 are water.
+    // A diagonal coast; the break line runs from (15, 5) down to (9, 11).
+    const coast = Array.from({ length: 12 }, (_, y) => y < 2 ? ".".repeat(16) : ".".repeat(15 - y) + "~".repeat(y + 1));
     const beachMap = (routine: RoutineStop[]) => makeMap({
-      ground: ["......", "......", "~~~~~~", "~~~~~~", "~~~~~~"],
+      ground: coast,
       objects: [{ type: "npc", id: "surfer", x: 0, y: 0, look: PLAYER_LOOK, behavior: "routine", name: "Surfer", routine }],
     });
     const look: RoutineStop = { x: 0, y: 0, action: "look-around", seconds: 3 };
     const surf: RoutineStop = {
-      x: 2, y: 1, action: "surf", facing: "down", lineup: { x: 4, y: 4 }, ride: { x: 1, y: 4 }, seconds: 30,
+      x: 8, y: 6, action: "surf", facing: "right", lineup: { x: 14, y: 6 }, ride: { x: 10, y: 10 }, seconds: 30,
     };
     const wax: RoutineStop = { x: 3, y: 0, action: "wax", facing: "left", seconds: 10 };
 
-    it("accepts a waxing stop and a surf session over open water", () => {
+    it("accepts a waxing stop and a surf session that rides the break down the coast", () => {
       expect(() => validateMap(beachMap([look, wax, surf]))).not.toThrow();
       expect(() => validateMap(beachMap([look, { ...wax, facing: "down" }]))).not.toThrow();
     });
 
     it.each([
       { routine: [look, { ...wax, facing: "up" as const }], error: "stop 2 needs open ground to the left, right or below" },
-      { routine: [look, { ...wax, x: 0, y: 1, facing: "down" as const }], error: "stop 2 needs open ground" },
+      { routine: [look, { ...wax, x: 13, y: 1, facing: "down" as const }], error: "stop 2 needs open ground" },
       { routine: [look, { ...surf, lineup: undefined }], error: "stop 2 needs a lineup and a ride exactly when it surfs" },
-      { routine: [look, { ...look, x: 1, lineup: { x: 4, y: 4 } }], error: "stop 2 needs a lineup and a ride exactly when it surfs" },
-      { routine: [look, { ...surf, lineup: { x: 5, y: 1 } }], error: "stop 2 needs open water in straight lines" },
-      { routine: [look, { ...surf, ride: { x: 1, y: 6 } }], error: "stop 2 needs open water in straight lines" },
-      { routine: [look, { ...surf, x: 2, y: 0 }], error: "stop 2 needs open water in straight lines" },
+      { routine: [look, { ...look, x: 1, lineup: { x: 14, y: 6 } }], error: "stop 2 needs a lineup and a ride exactly when it surfs" },
+      { routine: [look, { ...surf, x: 3, y: 2 }], error: "stop 2 needs open water in straight lines" },
+      { routine: [look, { ...surf, ride: { x: 13, y: 10 } }], error: "stop 2 needs its lineup and ride on the break line" },
+      { routine: [look, { ...surf, lineup: surf.ride, ride: surf.lineup }], error: "riding down the coast" },
     ])("rejects $error", ({ routine, error }) => {
       expect(() => validateMap(beachMap(routine))).toThrow(error);
     });

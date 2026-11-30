@@ -4,10 +4,6 @@ import type { PropSpec } from "./props";
 
 /** Flame strip drawn over the fire pit after sunset. */
 export const FLAMES = { w: 14, h: 18, frames: 4 };
-/** Small breaking wave under a riding surfer, curling toward the right. */
-export const WAKE = { w: 44, h: 16, frames: 3 };
-/** Column of the wake under the rider's feet. */
-export const WAKE_PEAK = 32;
 /** A board laid flat on the sand for waxing, nose to the right. */
 export const FLAT_BOARD = { w: 22, h: 9 };
 
@@ -83,30 +79,6 @@ export function drawFlames(ctx: Ctx, ox: number, frame: number) {
   }
   // A spark drifting up.
   px(ctx, ox + 3 + ((frame * 3) % 8), 3 - (frame % 2) * 2, P.sun);
-}
-
-export function drawWake(ctx: Ctx, ox: number, frame: number) {
-  const { w, h } = WAKE;
-  for (let x = 0; x < w; x++) {
-    // The swell rises to the rider and tapers along the open shoulder ahead.
-    const t = x <= WAKE_PEAK ? x / WAKE_PEAK : (w - 1 - x) / (w - 1 - WAKE_PEAK);
-    const face = Math.max(1, Math.round(8 * Math.sqrt(t)));
-    const top = h - 2 - face;
-    rect(ctx, ox + x, top + 1, 1, face, P.waterLight);
-    if (face > 3) rect(ctx, ox + x, h - 4, 1, 2, P.water);
-    px(ctx, ox + x, h - 1, P.waterDeeper);
-    if (x < WAKE_PEAK - 2) {
-      // Whitewater tumbling behind the rider.
-      const churn = Math.round(1 + t * 3 + Math.sin((x + frame * 3) / 2.2));
-      rect(ctx, ox + x, top - churn + 2, 1, churn + 1, P.foam);
-      px(ctx, ox + x, top + 3, P.foamShade);
-      if ((x + frame) % 3 === 0) px(ctx, ox + x, top + 4, P.foamShade);
-    } else {
-      px(ctx, ox + x, top, P.foam);
-      px(ctx, ox + x, top + 1, P.foamShade);
-    }
-  }
-  for (let i = 0; i < 3; i++) px(ctx, ox + 4 + ((i * 9 + frame * 4) % 24), 1 + ((i + frame) % 2), P.foam);
 }
 
 /** Leaves a pixel on every side for the outline. */

@@ -3,7 +3,8 @@ import { PROPS, type PropSpec } from "../art/props";
 import { shoreline } from "../art/shore";
 import { LEGEND, planterTile, T, TILE } from "../art/tiles";
 import type { Point } from "../systems/collision";
-import { findPath } from "../systems/pathfinding";
+import { findPath, tileCenter } from "../systems/pathfinding";
+import { alongCoast, coastOf, onBreakLine } from "../systems/swells";
 import { runsAt, stopGoal } from "../systems/routine";
 import { TIMES_OF_DAY, type MapDef, type MapObject } from "./types";
 
@@ -156,6 +157,7 @@ export function validateMap(def: MapDef): void {
   }
 
   const blocked = buildBlocked(def);
+  const coast = coastOf(def.ground);
   const seatFits = (x: number, y: number, seat: { x: number; y: number }) => {
     const onFurniture = def.objects.some((prop) => {
       if (prop.type !== "prop") return false;
@@ -223,6 +225,11 @@ export function validateMap(def: MapDef): void {
         const swims = [[stop, lineup], [lineup, ride], [ride, lineup], [ride, stop]] as const;
         if (swims.some(([from, to]) => !paddlesOverWater(def.ground, from, to, stop))) {
           throw new Error(`${label} needs open water in straight lines between the sand, the lineup and the ride`);
+        }
+        // Where swells roll in, surfers wait where they break and ride the way the break peels.
+        const [start, end] = [tileCenter(lineup), tileCenter(ride)];
+        if (coast && (!onBreakLine(coast, start) || !onBreakLine(coast, end) || alongCoast(coast, end) <= alongCoast(coast, start))) {
+          throw new Error(`${label} needs its lineup and ride on the break line, riding down the coast`);
         }
       }
       if (action === "sit") {

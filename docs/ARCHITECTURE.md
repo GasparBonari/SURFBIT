@@ -88,12 +88,13 @@ src/
 │   │   ├── characters.ts     ✅ character spritesheets (standing, seated, kneeling, on the water), autoOutline, shadow
 │   │   ├── props.ts          ✅ PROPS registry, shared props and interaction marker
 │   │   ├── townProps.ts      ✅ town foliage, fixtures, beach props, gull and footprints
-│   │   ├── shore.ts          ✅ smooth coastline overlay (wet sand, swash, surf lines)
+│   │   ├── shore.ts          ✅ smooth coastline overlay (wet sand, swash, ripples)
+│   │   ├── swells.ts         ✅ swell, breaking lip, whitewater and run-up pixels
 │   │   ├── interiorProps.ts  ✅ shop signs, lighting, plants and fixtures
 │   │   ├── shopDisplays.ts   ✅ shop racks, shelves, mannequins and display tables
 │   │   ├── workshopProps.ts  ✅ Workshop stations, shaping lights, foam dust and displays
 │   │   ├── beachClubProps.ts ✅ Beach Club window, lighting, café furnishings and stations
-│   │   ├── beachLife.ts      ✅ fire pit, driftwood logs, flames, ride wake and the waxing board
+│   │   ├── beachLife.ts      ✅ fire pit, driftwood logs, flames and the waxing board
 │   │   ├── surf.ts           ✅ surf session sheets: wave, whitewater, curl, board, hazards, spray, splash
 │   │   ├── motifs.ts         ✅ shared surfboard, shirt and wave-mark drawing
 │   │   ├── buildingRoofs.ts  ✅ roof silhouettes, thatch and tile patterns
@@ -112,6 +113,7 @@ src/
 │   │                         ✅ daylight.ts and tests for the town lighting cycle
 │   │                         ✅ surfRide.ts rules and tests, surfView.ts rendering for the surf session
 │   │                         ✅ remarks.ts and tests for what townsfolk say after a ride
+│   │                         ✅ swells.ts swell sets and breaks (Phaser-free, with tests) and sea.ts, which draws them
 │   ├── audio.ts              ✅ Web Audio ambience, shop music and UI cues
 │   └── WorldClient.tsx       ✅ React component that mounts Phaser
 └── components/                  React UI
@@ -397,7 +399,7 @@ looks and prop tints, then run `npm run check`.
   `solid: true` in `LEGEND` (water, walls, void) block.
 - **Depth (y-sorting):** buildings, dynamic things and standing props use
   `depth = bottom pixel y`. `flat` props (rugs, towels, flowers) use
-  `depth = 1`. `wall` props use `depth = 2`. Shore overlay `0.5`, footprints `3`,
+  `depth = 1`. `wall` props use `depth = 2`. Shore overlay `0.5`, swells `0.6`, footprints `3`,
   gulls `100000`, outdoor lighting `100001`–`100003`, in-world markers and
   NPC emotes `100004`, chatter bubble `100005`.
 - **Interaction point:** center of the first tile row below the footprint,
@@ -467,9 +469,10 @@ looks and prop tints, then run `npm run check`.
   and picks it up. A seated NPC whose look has a `guitar` strums the same way.
 - `surf` walks to the sand at the water's edge, faces the water for 1.2 s,
   then paddles straight out to the `lineup` at 18 px/s on the paddle sheet,
-  sits on the board for 3 to 6 s, stands on the ride sheet and rides to the
-  `ride` tile at 36 px/s over a small breaking wave (`surfWake`), and paddles
-  back. Water sheets hide the shadow. When the stop's time is up or the
+  sits on the board, and bobs as swells pass under it. After at least 1.5 s,
+  once a breaking wave reaches the lineup (see Swells below), it stands on
+  the ride sheet and rides to the `ride` tile at the peel speed, so it stays
+  on the breaking lip, then paddles back. Water sheets hide the shadow. When the stop's time is up or the
   schedule moves on, the surfer finishes the ride in progress and paddles in
   to the sand before walking on. Offshore surfers can't be talked to and
   don't glance. Reduced motion brings a surfer back to the sand at once.
@@ -500,6 +503,36 @@ the sunset fade starts (0–165 s), `dusk` through the fade to night (165–245 
 `night` (245–385 s), and `dawn` through the fade back to daylight (385–480 s).
 Fixed Day and Night pick `day` and `night`, and Cycle under reduced motion
 picks `day`. Shop interiors use the same time of day as the town.
+
+## Swells
+
+`systems/swells.ts` models the sea with no Phaser. Sets of two or three
+swells, 6.5 s apart, start every 32 s beyond the map and move shoreward at
+8 px/s. Each swell leans against the coast (0.22 px further out per px down
+it), so it reaches the 56 px break line first at the top of the coast and the
+break peels down it at 36 px/s. Each wave is drawn from one cross-section
+whose parts all ease with how far past the break it is (`art/swells.ts`), so
+the shoulder, curl and whitewater join up instead of switching at set points.
+On the shoulder the crest feathers as it steepens over a face toward the beach,
+lit at the top and darkening into the trough, up to 9 px tall near the curl.
+Around the break a dark barrel opens at the top of the face while the foam lip
+spreads down over it and thickens behind the crest. Further on the barrel
+closes, the foam thins and leaves lace behind, and the face shrinks as the
+whitewater nears the beach. When the foam reaches the sand it slides 3 px up
+the wet sand as a thin, lacy line while the rest fades.
+Positions come from the sea clock, so sets keep their timing across shop
+visits. Far out, distances use the nearest point of the coastline, which stays
+smooth; within a tile and a half of the beach they ease into the shore
+overlay's measure, so the whitewater meets the swash where it is drawn.
+
+`systems/sea.ts` paints the swells into a canvas texture over the shore
+overlay every 100 ms, covering only pixels within 160 px of the shore. Sea
+time starts from the world clock and runs at a quarter speed under reduced
+motion. NPCs ask it whether a wave about to break has its face at their
+lineup, and how far a swell lifts them. Riding along the break line at the
+peel speed keeps them on the face just ahead of the curl. Validation keeps surf lineups and ride tiles within 6 px of
+the break line, with the ride further down the coast, so riders always go the
+way the break peels.
 
 ## World interactions
 
@@ -658,3 +691,4 @@ if you change your mind.
 | D18 | **The town ocean has no ambient surfer sprites** | The owner asked to remove the bobbing riders from the water. Step 7.9 adds one routine NPC who carries a board in from the sand, paddles out, rides and comes back on a schedule. It is part of the town's life, not decoration looping in the water. |
 | D19 | **Goods, Workshop and Beach Club open as shops** (owner, 2026-11-27; roadmap Phase B) | Goods is a regular lifestyle shop. The Workshop is exhibit-first: five readable shaping stations and a materials wall, plus a small shop (repair kit, class, blank, board sock, fin plugs); the board configurator stays in Phase 7. SPEC §4 calls the Beach Club a social, informational area, not a traditional shop: it keeps its club content (surf guide, events, brand story, beach kit tips) and also sells surf lessons, board rentals, a season pass and coffee as ordinary catalog products, which gives the portfolio a services and booking case. Briefs: SCENES.md §8–10. |
 | D20 | **The surf mini-game is its own Phaser scene in the three-quarter view** (roadmap 7.5) | A side-on wave would break the world's single perspective (ART_DIRECTION.md → Pixel rules). A separate scene keeps ride rules and hazards out of `MapDef` and MapScene. Sleeping the town instead of restarting it returns the player to the same spot. The rider texture is drawn at runtime like the player's, so it always matches the chosen appearance. The best score lives in the browser only. |
+| D21 | **Town waves are a simulated swell layer, not looping tiles** (step 7.9 follow-up) | The shore overlay's looping surf lines never left the beach, so town surfers had nothing to catch. Swells computed from the clock, angled to the coast so breaks peel at riding speed, let surfers wait for and ride a visible wave. Painting them per pixel into one canvas texture every 100 ms keeps the drawing tied to the coast's shape without rotating sprites. |

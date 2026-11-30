@@ -53,7 +53,6 @@ const hash = (a: number, b: number) => (((a * 73856093) ^ (b * 19349663)) >>> 0)
 
 const WET = 9;
 const SWASH = [-1, 0, 1, 0];
-const SET_SPACING = 24;
 
 /** Palette color for one pixel of the shore, or undefined to leave the sand tile showing. */
 function shorePixel(d: number, x: number, y: number, frame: number): string | undefined {
@@ -73,13 +72,7 @@ function shorePixel(d: number, x: number, y: number, frame: number): string | un
   if (d < swash + 2.5) return P.foamShade;
   if (d < 7) return hash(x, y) < 8 ? P.foamShade : P.waterLight;
 
-  // Two broken lines of white water roll in toward the beach, one set every SET_SPACING px.
-  const set = ((d + frame * (SET_SPACING / SHORE_FRAMES)) % SET_SPACING + SET_SPACING) % SET_SPACING;
-  const broken = hash(Math.floor(along / 11), Math.floor((d + frame * 6) / SET_SPACING)) < 22;
-  if (d < 44 && !broken) {
-    if (set < 1.2) return P.foam;
-    if (set < 2.4) return P.foamShade;
-  }
+  // Waves themselves are drawn by the swell layer (systems/sea.ts) on top.
   if (d < 12) return (x + y) % 2 ? P.waterLight : P.water;
 
   // Ripples: short lit crests over a darker trough, drifting with the frame.

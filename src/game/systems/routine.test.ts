@@ -6,7 +6,7 @@ import type { RoutineStop, TimeOfDay } from "../maps/types";
 import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
 import { findPath, tileCenter, tileOf } from "./pathfinding";
 import {
-  GIVE_UP_MS, JOG_SPEED, PADDLE_SPEED, RIDE_SPEED, ROUTINE_SPEED, Routine, seatPoint, SURF_READY_MS,
+  GIVE_UP_MS, JOG_SPEED, PADDLE_SPEED, RIDE_SPEED, ROUTINE_SPEED, Routine, seatPoint, SURF_READY_MS, SURF_SETTLE_MS,
   type RoutineBody, type WaterMode,
 } from "./routine";
 
@@ -82,6 +82,8 @@ class FakeBody implements RoutineBody {
 
   kneeling?: Dir;
   working = 0;
+  /** Whether a breaking wave is reaching the lineup. */
+  wave = true;
   mode: WaterMode = "land";
   modes: WaterMode[] = [];
   /** Positions passed through, to check nobody jumps. */
@@ -99,6 +101,10 @@ class FakeBody implements RoutineBody {
   wade(mode: WaterMode) {
     this.mode = mode;
     this.modes.push(mode);
+  }
+
+  waveAt() {
+    return this.wave;
   }
 
   glide(target: Point, distance: number) {
@@ -441,7 +447,7 @@ describe("Routine beach life", () => {
     expect(routine.surfPhase).toBe("wait");
     expect(body.facing).toBe("left");
 
-    run(routine, body, beach, 3_000);
+    run(routine, body, beach, SURF_SETTLE_MS + 100);
     expect(routine.surfPhase).toBe("ride");
     expect(body.mode).toBe("ride");
     runUntil(routine, body, beach, () => routine.surfPhase !== "ride", 4 * TILE / RIDE_SPEED * 1000 + 100);
@@ -450,10 +456,26 @@ describe("Routine beach life", () => {
     expect(body.mode).toBe("paddle");
   });
 
+  it("waits in the lineup until a breaking wave reaches it", () => {
+    const body = new FakeBody(beach, { x: 2, y: 1 });
+    body.wave = false;
+    const routine = new Routine([surf, elsewhere], () => 0);
+    runUntil(routine, body, beach, () => routine.surfPhase === "wait");
+    run(routine, body, beach, 8_000);
+    expect(routine.surfPhase).toBe("wait");
+    body.wave = true;
+    run(routine, body, beach, 16);
+    expect(routine.surfPhase).toBe("ride");
+  });
+
   it("finishes the ride in progress and paddles in when the time is up", () => {
     const body = new FakeBody(beach, { x: 2, y: 1 });
+    body.wave = false;
     const routine = new Routine([{ ...surf, seconds: 8 }, elsewhere], () => 0);
     run(routine, body, beach, 7_900);
+    expect(routine.surfPhase).toBe("wait");
+    body.wave = true;
+    run(routine, body, beach, 16);
     expect(routine.surfPhase).toBe("ride");
 
     run(routine, body, beach, 200);

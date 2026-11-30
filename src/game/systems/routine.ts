@@ -3,15 +3,17 @@ import type { EmoteKind } from "../art/emotes";
 import type { RoutineStop, TimeOfDay } from "../maps/types";
 import type { BlockedGrid, Point } from "./collision";
 import { findPath, isOpen, neighbours, tileCenter, tileOf, type Tile } from "./pathfinding";
+import { PEEL_SPEED } from "./swells";
 
 export const ROUTINE_SPEED = 28;
 export const JOG_SPEED = 56;
 export const PADDLE_SPEED = 18;
-export const RIDE_SPEED = 36;
+/** Riders keep pace with the break as it peels down the coast. */
+export const RIDE_SPEED = PEEL_SPEED;
 /** A surfer looks at the water for a moment before paddling out. */
 export const SURF_READY_MS = 1_200;
-/** Waiting in the lineup for the next wave. */
-const SURF_WAIT_MS = [3_000, 6_000] as const;
+/** Settling on the board before a wave can be taken. */
+export const SURF_SETTLE_MS = 1_500;
 const PADDLE_ANIMATION_RATE = 0.6;
 const JOG_ANIMATION_RATE = 1.75;
 /** How long a blocked walker waits before moving on to its next stop. */
@@ -52,6 +54,8 @@ export interface RoutineBody {
   wade(mode: WaterMode): void;
   /** Moves straight toward `target` over water, up to `distance` px; true once there. */
   glide(target: Point, distance: number, animationRate: number): boolean;
+  /** Whether a breaking wave reaches the point now. */
+  waveAt(point: Point): boolean;
 }
 
 /** Whether something scheduled for `times` runs at `time`. */
@@ -357,8 +361,8 @@ export class Routine {
   }
 
   /**
-   * Paddle out to the lineup, wait, ride a wave toward the ride tile, paddle
-   * back and repeat. Once the stop's time is up, or the schedule moves on,
+   * Paddle out to the lineup, wait for a breaking wave, ride it toward the
+   * ride tile, paddle back and repeat. Once the stop's time is up, or the schedule moves on,
    * the surfer finishes the ride in progress and paddles in to the sand.
    */
   private surfSession(delta: number, body: RoutineBody) {
@@ -391,7 +395,7 @@ export class Routine {
         surf.ms -= delta;
         if (done) {
           surf.phase = "in";
-        } else if (surf.ms <= 0) {
+        } else if (surf.ms <= 0 && body.waveAt(tileCenter(lineup))) {
           body.wade("ride");
           surf.phase = "ride";
         }
@@ -411,9 +415,8 @@ export class Routine {
 
   private waitForWave(body: RoutineBody, stop: RoutineStop) {
     if (!this.surf || !stop.lineup || !stop.ride) return;
-    const [least, most] = SURF_WAIT_MS;
     this.surf.phase = "wait";
-    this.surf.ms = least + this.random() * (most - least);
+    this.surf.ms = SURF_SETTLE_MS;
     // Sit facing along the wave, ready to turn and go.
     body.face(stop.ride.x < stop.lineup.x ? "left" : "right");
   }

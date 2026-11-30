@@ -1,4 +1,4 @@
-import { drawFlames, drawFlatBoard, drawWake, FLAMES, FLAT_BOARD, WAKE } from "../src/game/art/beachLife";
+import { drawFlames, drawFlatBoard, FLAMES, FLAT_BOARD } from "../src/game/art/beachLife";
 import { buildBuilding } from "../src/game/art/buildings";
 import { makeCanvas, shade, type Ctx } from "../src/game/art/canvas";
 import {
@@ -45,7 +45,6 @@ function drawTownEffects() {
     ["marker", drawStrip({ w: 7, h: 7 }, drawMarker)],
     ["emote", drawStrip({ w: EMOTE_W, h: EMOTE_H, frames: EMOTES.length }, drawEmote)],
     ["fireFlames", drawStrip(FLAMES, drawFlames)],
-    ["surfWake", drawStrip(WAKE, drawWake)],
     ...Object.entries(SURF_SPRITES).map(([key, sprite]): [string, Sprite] => [key, drawStrip(sprite, sprite.draw)]),
   ]);
 }

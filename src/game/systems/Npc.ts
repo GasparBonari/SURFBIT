@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { FLAT_BOARD, WAKE, WAKE_PEAK } from "../art/beachLife";
+import { FLAT_BOARD } from "../art/beachLife";
 import { CHAR_H, KNEEL_DROP, SEATED_DROP, type Dir } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
 import { TILE } from "../art/tiles";
@@ -11,6 +11,7 @@ import { Character } from "./character";
 import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
 import type { Reactor } from "./reactions";
 import { Routine, type RoutineBody, type WaterMode } from "./routine";
+import type { Sea } from "./sea";
 
 type NpcDefinition = Extract<MapObject, { type: "npc" }>;
 
@@ -19,8 +20,6 @@ const HOME_RADIUS = 3 * TILE;
 const VECTORS = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] } as const;
 const DIRECTIONS = Object.values(VECTORS);
 const GLANCE_MS = 1_400;
-const WAKE_KEY = "surfWake";
-const WAKE_FRAME_MS = 120;
 const WAX_ANIMATION_RATE = 0.6;
 const STRUM_ANIMATION_RATE = 0.75;
 /** How far the head sits below a standing one on each water sheet. */
@@ -32,10 +31,9 @@ export class Npc extends Character implements Reactor {
   private readonly kneelingSheet?: string;
   private readonly waterSheets?: Record<Exclude<WaterMode, "land">, string>;
   private readonly board?: Phaser.GameObjects.Image;
-  private readonly wake?: Phaser.GameObjects.Sprite;
   private readonly routine?: Routine;
   private drop = 0;
-  private wakeMs = 0;
+  private lifted = 0;
   private destination?: Point;
   private pauseMs = 0;
   private blocked: BlockedGrid = [];
@@ -47,6 +45,7 @@ export class Npc extends Character implements Reactor {
     map: MapKey,
     readonly definition: NpcDefinition,
     private readonly onEmote: (npc: Npc, kind: EmoteKind) => void = () => undefined,
+    private readonly sea?: Sea,
   ) {
     const { id, x, y, seat, routine } = definition;
     const home = { x: (x + 0.5) * TILE + (seat?.x ?? 0), y: (y + 0.5) * TILE + (seat?.y ?? 0) };
@@ -68,7 +67,6 @@ export class Npc extends Character implements Reactor {
           paddle: requireTexture(scene, npcWaterTextureKey(map, id, "paddle")),
           ride: requireTexture(scene, npcWaterTextureKey(map, id, "ride")),
         };
-        this.wake = scene.add.sprite(0, 0, requireTexture(scene, WAKE_KEY), 0).setVisible(false);
       }
     }
     if (seat) this.drop = SEATED_DROP;
@@ -151,7 +149,7 @@ export class Npc extends Character implements Reactor {
         this.routine.settle(this.body, blocked, time);
         this.stand();
       } else this.routine.update(delta, this.body, blocked, time);
-      this.updateWake(paused ? 0 : delta, reduced);
+      this.bob();
       return;
     }
     if (this.definition.behavior === "idle") {
@@ -197,20 +195,14 @@ export class Npc extends Character implements Reactor {
     if (next.x === this.destination.x && next.y === this.destination.y) this.pause();
   }
 
-  /** The little wave under a riding surfer, curling the way they ride. */
-  private updateWake(delta: number, reduced: boolean) {
-    const { wake } = this;
-    if (!wake) return;
-    const riding = !reduced && this.routine?.surfPhase === "ride";
-    wake.setVisible(riding);
-    if (!riding) return;
-    this.wakeMs += delta;
-    const left = this.direction === "left";
-    const peak = WAKE_PEAK / WAKE.w;
-    wake.setFlipX(left).setOrigin(left ? 1 - peak : peak, 1)
-      .setPosition(Math.round(this.sprite.x), Math.round(this.sprite.y) + 2)
-      .setDepth(this.sprite.depth - 0.5)
-      .setFrame(Math.floor(this.wakeMs / WAKE_FRAME_MS) % WAKE.frames);
+  /** Rises and settles as swells pass under a surfer waiting or paddling. */
+  private bob() {
+    const floating = this.offshore && this.routine?.surfPhase !== "ride";
+    const lift = floating && this.sea ? this.sea.lift(this.sprite) : 0;
+    if (lift === this.lifted) return;
+    this.lifted = lift;
+    // Only the drawing moves; the routine keeps the true position.
+    this.sprite.setOrigin(0.5, 1 + lift / CHAR_H);
   }
 
   private readonly body: RoutineBody = {
@@ -284,6 +276,8 @@ export class Npc extends Character implements Reactor {
       this.walk(x + dx * distance / length, y + dy * distance / length, animationRate);
       return false;
     },
+    // Without a sea to watch, any moment will do.
+    waveAt: (point) => this.sea?.breakingAt(point) ?? true,
     place: ({ x, y }) => this.place(x, y),
     hide: () => {
       this.stand();

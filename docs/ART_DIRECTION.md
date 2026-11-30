@@ -209,7 +209,8 @@ Full scene layouts: [SCENES.md](SCENES.md).
 |---|---|---|
 | Walk | stand, A, stand, B | 8 fps (×1.5 when running) |
 | Water / foam tiles | 4 | 300 ms per frame |
-| Shore overlay (swash, surf lines) | 4 | 300 ms, in step with the water |
+| Shore overlay (swash, ripples) | 4 | 300 ms, in step with the water |
+| Swells, breaking lip, whitewater, run-up | redrawn in place | every 100 ms; sets of 2–3 every 32 s |
 | Palm sway | 3 (ping-pong) | ~450 ms per frame, randomised start |
 | Flags | 3 | 160 ms per frame |
 | Gulls | 2 | 200 ms per frame |
@@ -224,11 +225,10 @@ Full scene layouts: [SCENES.md](SCENES.md).
 | Wipeout splash | 3 | 120 ms per frame, then holds |
 | Beach fire flames | 4 | 130 ms per frame, after sunset only |
 | Surfer paddling, waxing hands, guitar strum | stand, A, stand, B | 8 fps × 0.6 (paddle, wax) or × 0.75 (strum) |
-| Ride wake under a town surfer | 3 | 120 ms per frame |
 
 **Reduced motion** (OS setting or in-game toggle): no gulls, sway,
-flicker, lighting transitions, ambient chatter, NPC emotes, glances, fire flicker, surfing in town, waxing or strumming hands, or camera fades. Water tiles, the shore overlay
-and the surf wave still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
+flicker, lighting transitions, ambient chatter, NPC emotes, glances, fire flicker, surfing in town, waxing or strumming hands, or camera fades. Water tiles, the shore overlay,
+the town swells and the surf wave still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
 The surf session drops tail spray, token glints, the splash animation and the
 wipeout camera shake, and the ride itself plays the same.
 

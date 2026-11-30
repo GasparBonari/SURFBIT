@@ -32,7 +32,10 @@ Reference: [beach-town.webp](art-references/beach-town.webp)
 - **Stone retaining wall** separates town (higher) from beach (lower), with
   benches along the top and stone stairs down to the sand.
 - **Diagonal shoreline** in the bottom-right: water is a large triangle, foam
-  lines run parallel to the shore, rocks sit at the waterline.
+  lines run parallel to the shore, rocks sit at the waterline. Swells roll in
+  as sets, lean slightly against the coast, break about 3.5 tiles out and
+  peel down the beach: a lit shoulder ahead, a foam lip over a dark barrel at
+  the curl, then whitewater that slides a little way up the wet sand.
 - **Signage everywhere**: navy boards with the wave mark on every shop, a
   wooden signpost (`Surf ← · Shop → · Beach ↓`), a notice board, a chalkboard
   menu at the Beach Club.
@@ -118,7 +121,7 @@ only; nobody can follow them inside.
 | Rui | East cottage | Chats with Tali by the plaza inlay | Watches the sunset with Tali | East log at the beach fire, asking Noa for one more song | Yellow tee, backward cap. Points to the beach stairs. |
 | Bea | West cottage | Water's edge, beach bench, Goods window, home spot on the sand | Water's edge | West cottage | Teal tee, bucket hat. Gives a tide tip. |
 | Imani | Watches for sets on the beach | Watches for sets, reads the Beach Club chalkboard | Watches for sets | Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
-| Surfer carrying a board (Steve) | Boards in the sand, then a surf session | Boards in the sand, a surf session (carries the board into the water, paddles out past the surf lines, waits on the board, rides a small wave west and paddles back), Boards window, looks around | Shoreline | East cottage | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
+| Surfer carrying a board (Steve) | Boards in the sand, then a surf session | Boards in the sand, a surf session (carries the board into the water, paddles out to the break, waits on the board for a set, rides the wave west as it peels and paddles back), Boards window, looks around | Shoreline | East cottage | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
 | Shopper (Sol) | Surf rack, then the shore | Gear window, surf rack, plaza bench | Shore | North log at the beach fire | Blue tee |
 | Shopper (Nico) | Wear window, notice board, plaza bench, looks around the plaza | Same loop | Same loop | West cottage | Light-blue tee |
 | Kai | Kneels by the boards in the sand to wax a board, then surfs it east of Steve's spot | Waxes the board, surfs it, watches the water, browses the Gear window | Watches the water | West cottage | Teal rash guard, long hair, barefoot, coral board under the arm. Explains how to wax a board and points to Gear for wax. |

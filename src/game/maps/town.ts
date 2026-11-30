@@ -195,8 +195,8 @@ const def: MapDef = {
       routine: [
         { x: 23, y: 32, action: "stand", facing: "right", seconds: 7, times: ["dawn", "day"] },
         {
-          x: 37, y: 39, action: "surf", facing: "down", lineup: { x: 40, y: 43 }, ride: { x: 33, y: 43 },
-          seconds: 60, times: ["dawn", "day"],
+          x: 37, y: 39, action: "surf", facing: "down", lineup: { x: 43, y: 42 }, ride: { x: 37, y: 43 },
+          seconds: 75, times: ["dawn", "day"],
         },
         { x: 10, y: 12, action: "stand", facing: "up", seconds: 6, times: ["day"] },
         { x: 34, y: 33, action: "look-around", facing: "down", seconds: 6, times: ["day"] },
@@ -238,8 +238,8 @@ const def: MapDef = {
       routine: [
         { x: 27, y: 32, action: "wax", facing: "left", seconds: 24, times: ["dawn", "day"] },
         {
-          x: 48, y: 36, action: "surf", facing: "down", lineup: { x: 53, y: 41 }, ride: { x: 46, y: 41 },
-          seconds: 45, times: ["dawn", "day"],
+          x: 48, y: 36, action: "surf", facing: "down", lineup: { x: 53, y: 39 }, ride: { x: 46, y: 41 },
+          seconds: 60, times: ["dawn", "day"],
         },
         { x: 36, y: 36, action: "look-around", facing: "down", seconds: 8, times: DAYLIGHT },
         { x: 41, y: 12, action: "browse", facing: "up", seconds: 8, times: ["day"] },

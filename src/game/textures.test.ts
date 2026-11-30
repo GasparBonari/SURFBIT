@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { FLAMES, FLAT_BOARD, WAKE } from "./art/beachLife";
+import { FLAMES, FLAT_BOARD } from "./art/beachLife";
 import { CHAR_H, CHAR_W } from "./art/characters";
 import { PROPS, type PropSpec } from "./art/props";
 import { SURF_SPRITES, type SurfSprite } from "./art/surf";
@@ -39,7 +39,7 @@ it("ships all art required by each map at the point of entry", async () => {
   for (const key of ["shadow", "gull", "footprint", "marker"]) {
     expect(town[key], key).toBeDefined();
   }
-  const strips = { ...SURF_SPRITES, fireFlames: FLAMES, surfWake: WAKE };
+  const strips = { ...SURF_SPRITES, fireFlames: FLAMES };
   for (const [key, { w, h, frames = 1 }] of Object.entries<Omit<SurfSprite, "draw">>(strips)) {
     expect(town[key], key).toMatchObject({ frame: { w: w * frames, h }, sheet: { width: w, height: h } });
   }

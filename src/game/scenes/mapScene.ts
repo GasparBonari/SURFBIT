@@ -18,6 +18,7 @@ import { Interactions, WORLD_INTERACTION } from "../systems/interaction";
 import { Npc } from "../systems/Npc";
 import { Player } from "../systems/Player";
 import { Reactions } from "../systems/reactions";
+import { Sea } from "../systems/sea";
 import { closestWithin, REMARK_RANGE, surfRemark } from "../systems/remarks";
 import { spawnObjects } from "../systems/objects";
 import { loadMapAtlas, TILESET_KEY } from "../textures";
@@ -56,6 +57,7 @@ export function createMapScene(
     private npcs: Npc[] = [];
     private blocked: BlockedGrid = [];
     private ambient?: Ambient;
+    private sea?: Sea;
     private daylight?: Daylight;
     private worldElapsed = 0;
     private interactions?: Interactions;
@@ -86,6 +88,8 @@ export function createMapScene(
         this.transitioning = false;
         this.ambient?.destroy();
         this.ambient = undefined;
+        this.sea?.destroy();
+        this.sea = undefined;
         this.daylight = undefined;
         this.interactions?.destroy();
         this.interactions = undefined;
@@ -137,7 +141,9 @@ export function createMapScene(
         const emotes = new Emotes(this);
         this.emotes = emotes;
         const showEmote = (npc: Npc, kind: EmoteKind) => emotes.show(npc, kind);
-        this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object, showEmote)] : []);
+        const sea = Sea.create(this, def, this.worldElapsed);
+        this.sea = sea;
+        this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object, showEmote, sea)] : []);
         this.reactions = new Reactions(this.npcs, showEmote);
         this.conversations = new Conversations(this, def.conversations ?? [], this.npcs, emotes);
         const talkingNpcs = this.npcs.filter((npc) => npc.definition.lines?.length || this.conversations?.joins(npc));
@@ -336,6 +342,7 @@ export function createMapScene(
         avoid: [this.conversations?.bubbleBounds, this.interactions?.markerBounds],
       });
       this.ambient?.update(delta, this.player.sprite);
+      this.sea?.update(delta, reduced);
       this.daylight?.update(this.worldElapsed, useSettings.getState().townLighting, reduced);
     }
   };
