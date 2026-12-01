@@ -457,3 +457,4 @@ traditional shop", so record this as a decision.
 - 2026-12-01 — Step 7.5 follow-up. The passing curl now clears tokens, rocks and kelp before collision checks, so they disappear from the whitewater.
 - 2026-12-01 — Step 7.10 complete. Added map-authored jobs for sweeping and turning the Boards placard, restocking Wear, serving and cleaning at the Beach Club, and watching from the lifeguard tower. Shoppers carry bags and a skater crosses the main street. Verified reduced motion, door access, product inspection and sign reads in Chromium, and compared the town, Boards and Wear with their references.
 - 2026-12-01 — Step 7.9 follow-up. Redrew Kai's waxing board with a longer outline, a tapered nose and a squash tail, then checked it under Kai's hands in Chromium.
+- 2026-12-01 — Step 2.4 follow-up. Removed the canvas border when NPC or sign dialog returns focus to the game. Tab navigation still shows the focus ring.

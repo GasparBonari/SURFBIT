@@ -317,6 +317,8 @@ Use the [SVG wordmark](SCENES.md#6-brand-mark) in the HUD and storefront header.
   for secondary text and Ink on Cream.
 - Every interactive element reachable by keyboard with a visible focus ring
   (`--sb-focus`). Use Cream and Outline together over the game canvas.
+  Hide the canvas ring when NPC or sign dialog returns focus to resume play,
+  and show it again when the player tabs back to the canvas.
 - Modals trap focus, close on `Esc`, return focus to the canvas.
 - Announce location and contextual prompt changes with polite live regions.
 - Touch targets ≥ 44 × 44 px.

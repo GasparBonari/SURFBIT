@@ -31,7 +31,11 @@
   outline-offset: -6px;
 }
 
-.world:has(canvas:focus-visible)::after {
+.world canvas[data-dialog-focus-return]:focus-visible {
+  outline: none;
+}
+
+.world:has(canvas:focus-visible:not([data-dialog-focus-return]))::after {
   position: absolute;
   inset: 0;
   border: var(--sb-border);

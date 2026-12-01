@@ -23,7 +23,16 @@ function DialogPanel({ dialog }: { dialog: Dialog }) {
     panel.showModal();
     return () => {
       panel.close();
-      document.getElementById("world-canvas")?.focus({ preventScroll: true });
+      const canvas = document.getElementById("world-canvas");
+      if (!canvas) return;
+      canvas.focus({ preventScroll: true });
+      if (document.activeElement !== canvas) return;
+
+      // Focus resumes gameplay here. A later Tab visit should show the ring again.
+      canvas.dataset.dialogFocusReturn = "";
+      canvas.addEventListener("blur", () => {
+        delete canvas.dataset.dialogFocusReturn;
+      }, { once: true });
     };
   }, []);
 
