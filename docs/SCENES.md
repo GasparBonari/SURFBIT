@@ -662,7 +662,7 @@ steering, and the board leaves a fading foam trail on the face.
 
 **Things on the face:** sun-yellow wave-mark tokens, small rocks with a foam
 ring, and kelp patches. They are spaced at least four tiles apart so there's
-always a line through.
+always a line through. The passing curl clears all three from the water.
 
 **Camera:** integer zoom, the larger of 2× and the zoom that fits 320 × 200 px
 into the viewport. The rider sits left of center with the curl in view

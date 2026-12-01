@@ -622,7 +622,8 @@ right at a speed that grows over the ride. Higher on the face is faster.
 Pushing right adds speed and pulling left stalls. Past the shoulder the
 rider can't outrun the wave. Distance scores double within the pocket gap.
 Hazards come from a seeded RNG ahead of the rider. Tokens add points, kelp
-slows the board, and rocks or the curl end the ride. `systems/surfView.ts`
+slows the board, and rocks or the curl end the ride. The ride removes hazards
+as the curl reaches them, before checking for collisions. `systems/surfView.ts`
 draws the ride: the shared water tiles, then the wave painted per pixel by
 `surfWaveColumn` (`art/surf.ts`) into one canvas texture around the view
 every 90 ms, with a 32 px margin each side so the camera can move between

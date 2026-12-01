@@ -108,7 +108,6 @@ function spawnHazards(ride: Ride) {
     ride.hazards.push({ id: ride.nextId++, kind, x: ride.nextHazardX, y, hit: false });
     ride.nextHazardX += 64 + Math.round(random() * 72);
   }
-  ride.hazards = ride.hazards.filter((hazard) => hazard.x > ride.curlX - 64);
 }
 
 /** Advances a ride by one frame and returns what happened. Input axes are in −1…1. */
@@ -128,6 +127,7 @@ export function stepRide(ride: Ride, input: { x: number; y: number }, deltaMs: n
   ride.pocket = ride.x - ride.curlX < SURF.pocketGap;
   ride.points += (distance / 4) * (ride.pocket ? 2 : 1);
 
+  ride.hazards = ride.hazards.filter((hazard) => hazard.x > ride.curlX);
   for (const hazard of ride.hazards) {
     if (hazard.hit) continue;
     const reach = REACH[hazard.kind];

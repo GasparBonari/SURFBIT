@@ -101,12 +101,23 @@ describe("surf ride", () => {
     }
   });
 
-  it("keeps hazards ahead of the rider and drops passed ones", () => {
+  it("spawns hazards ahead of the rider as the ride advances", () => {
     const r = createRide(3);
     r.hazards = r.hazards.filter((hazard) => hazard.kind !== "rock");
     ride(r, { x: 0, y: 0 }, 20_000);
     expect(Math.max(...r.hazards.map((hazard) => hazard.x))).toBeGreaterThan(r.x + 200);
-    expect(Math.min(...r.hazards.map((hazard) => hazard.x))).toBeGreaterThan(r.curlX - 64);
+    expect(Math.min(...r.hazards.map((hazard) => hazard.x))).toBeGreaterThan(r.curlX);
+  });
+
+  it.each<HazardKind>(["token", "rock", "kelp"])("removes a %s as the curl reaches it, before contact", (kind) => {
+    const r = calmRide();
+    r.x = SURF.caughtGap + 2;
+    const curlX = peelSpeed(50) * 0.05;
+    const ahead = { id: 2, kind, x: curlX + 1, y: SURF.rideBottom, hit: false };
+    r.hazards = [{ id: 1, kind, x: curlX, y: r.y, hit: false }, ahead];
+
+    expect(stepRide(r, { x: 0, y: 0 }, 50)).toEqual([]);
+    expect(r.hazards).toEqual([ahead]);
   });
 
   it("caps long frames so a stalled tab can't skip the wave", () => {
