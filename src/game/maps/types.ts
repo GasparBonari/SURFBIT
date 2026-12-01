@@ -1,4 +1,4 @@
-import type { Dir, Look } from "../art/characters";
+import type { CharacterItem, Dir, Look } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
 import type { PROPS, Tint } from "../art/props";
 
@@ -40,7 +40,7 @@ export interface ConversationTurn {
   emote?: EmoteKind;
 }
 
-export type RoutineAction = "stand" | "browse" | "look-around" | "sit" | "leave" | "wax" | "surf";
+export type RoutineAction = "stand" | "browse" | "look-around" | "sit" | "leave" | "wax" | "surf" | "work" | "watch";
 
 export interface RoutineStop {
   /**
@@ -55,7 +55,7 @@ export interface RoutineStop {
    * `wax` faces the board it lays down on the next tile; `surf` faces the water.
    */
   facing?: Dir;
-  /** `sit` only: pixel offset from the furniture tile center to the seated feet. */
+  /** `sit` or `watch`: pixel offset from the furniture or tower tile center. */
   seat?: { x: number; y: number };
   /** `surf` only: the water tile beyond the break where the surfer waits for a wave. */
   lineup?: { x: number; y: number };
@@ -68,6 +68,12 @@ export interface RoutineStop {
   pace?: "walk" | "jog";
   /** Shown shortly after arriving, then every few seconds while there. */
   emote?: EmoteKind;
+  /** A work tool, or an item to carry on the walk to a standing or doorway stop. */
+  item?: CharacterItem;
+  /** A work stop can wait for this guest to go through a doorway. */
+  afterLeaves?: string;
+  /** The door placard this work stop turns, and the face to leave showing. */
+  sign?: { x: number; y: number; closed: boolean };
 }
 
 export interface Spawn {

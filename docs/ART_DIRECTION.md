@@ -227,9 +227,10 @@ Full scene layouts: [SCENES.md](SCENES.md).
 | Wipeout splash | 3 | 120 ms per frame, then holds |
 | Beach fire flames | 4 | 130 ms per frame, after sunset only |
 | Surfer paddling, waxing hands, guitar strum | stand, A, stand, B | 8 fps × 0.6 (paddle, wax) or × 0.75 (strum) |
+| Town jobs | planted feet with alternating tool poses, regular walk for trays and bags, slow pushes for the skater | 4 fps for work, 8 fps for carrying, 8 fps × 0.65 for skating |
 
 **Reduced motion** (OS setting or in-game toggle): no gulls, sway,
-flicker, lighting transitions, ambient chatter, NPC emotes, glances, fire flicker, surfing in town, waxing or strumming hands, or camera fades. Water tiles, the shore overlay,
+flicker, lighting transitions, ambient chatter, NPC emotes, glances, fire flicker, surfing in town, waxing or strumming hands, town jobs or skating, or camera fades. Water tiles, the shore overlay,
 the town swells and the surf wave still animate at ¼ speed. Walking animation stays (it is feedback, not decoration).
 The surf session drops tail spray, the board's foam trail, the rider's pumping,
 token glints, the splash animation and the wipeout camera shake. Steering

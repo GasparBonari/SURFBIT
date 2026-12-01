@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { makeCanvas } from "./art/canvas";
-import type { WaterPose } from "./art/characters";
+import type { CharacterItem, WaterPose } from "./art/characters";
 import type { PROPS, Tint } from "./art/props";
 import type { MapKey } from "./maps/types";
 
@@ -21,6 +21,10 @@ export function buildingLightTextureKey(map: MapKey, id: string) {
 
 export function npcTextureKey(map: MapKey, id: string) {
   return `npc:${map}:${id}`;
+}
+
+export function npcItemTextureKey(map: MapKey, id: string, item: CharacterItem) {
+  return `${npcTextureKey(map, id)}:${item}`;
 }
 
 /** Routine NPCs that sit somewhere also get a seated sheet. */

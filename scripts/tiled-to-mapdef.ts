@@ -1,4 +1,4 @@
-import { DIRS, type Look } from "../src/game/art/characters";
+import { CARRY_ITEMS, DIRS, WORK_ITEMS, type Look } from "../src/game/art/characters";
 import { EMOTES } from "../src/game/art/emotes";
 import { P } from "../src/game/art/palette";
 import { PROPS, type Tint } from "../src/game/art/props";
@@ -20,6 +20,11 @@ function record(value: unknown, field: string): Record<string, unknown> {
 
 function list(value: unknown, field: string): unknown[] {
   if (!Array.isArray(value)) throw new Error(`${field} must be an array`);
+  return value;
+}
+
+function bool(value: unknown, field: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`${field} must be a boolean`);
   return value;
 }
 
@@ -137,7 +142,7 @@ function routine(value: unknown, field: string): RoutineStop[] {
     if (typeof seconds !== "number" || !(seconds > 0)) throw new Error(`${field}[${index}].seconds must be a positive number`);
     return {
       x: integer(stop.x, `${field}[${index}].x`), y: integer(stop.y, `${field}[${index}].y`),
-      action: oneOf(stop.action, `${field}[${index}].action`, ["stand", "browse", "look-around", "sit", "leave", "wax", "surf"]),
+      action: oneOf(stop.action, `${field}[${index}].action`, ["stand", "browse", "look-around", "sit", "leave", "wax", "surf", "work", "watch"]),
       facing: optional(stop.facing, `${field}[${index}].facing`, (value, field) => oneOf(value, field, DIRS)),
       seat: optional(stop.seat, `${field}[${index}].seat`, seat),
       lineup: optional(stop.lineup, `${field}[${index}].lineup`, tile),
@@ -146,6 +151,12 @@ function routine(value: unknown, field: string): RoutineStop[] {
       times: optional(stop.times, `${field}[${index}].times`, times),
       pace: optional(stop.pace, `${field}[${index}].pace`, (value, field) => oneOf(value, field, ["walk", "jog"])),
       emote: optional(stop.emote, `${field}[${index}].emote`, (value, field) => oneOf(value, field, EMOTES)),
+      item: optional(stop.item, `${field}[${index}].item`, (value, field) => oneOf(value, field, [...WORK_ITEMS, ...CARRY_ITEMS])),
+      afterLeaves: optional(stop.afterLeaves, `${field}[${index}].afterLeaves`, string),
+      sign: optional(stop.sign, `${field}[${index}].sign`, (value, field) => {
+        const sign = record(value, field);
+        return { ...tile(sign, field), closed: bool(sign.closed, `${field}.closed`) };
+      }),
     };
   });
 }
@@ -173,10 +184,6 @@ function style(value: unknown): BuildingStyle {
 
 function look(value: unknown): Look {
   const data = record(value, "look");
-  const bool = (value: unknown, field: string) => {
-    if (typeof value !== "boolean") throw new Error(`${field} must be a boolean`);
-    return value;
-  };
   return {
     skin: color(data.skin, "look.skin"),
     hair: color(data.hair, "look.hair"),

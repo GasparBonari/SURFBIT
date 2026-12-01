@@ -122,11 +122,14 @@ only; nobody can follow them inside.
 | Bea | West cottage | Water's edge, beach bench, Goods window, home spot on the sand | Water's edge | West cottage | Teal tee, bucket hat. Gives a tide tip. |
 | Imani | Watches for sets on the beach | Watches for sets, reads the Beach Club chalkboard | Watches for sets | Beach Club | Lilac tee, hair in a bun. Mentions Beach Club coffee and the Workshop. |
 | Surfer carrying a board (Steve) | Boards in the sand, then a surf session | Boards in the sand, a surf session (carries the board into the water, paddles out to the break, waits on the board for a set, rides the wave west as it peels and paddles back), Boards window, looks around | Shoreline | East cottage | Wetsuit or tee, board under arm. Points to the boards in the sand for a surf. |
-| Shopper (Sol) | Surf rack, then the shore | Gear window, surf rack, plaza bench | Shore | North log at the beach fire | Blue tee |
+| Shopper (Sol) | Surf rack, then the shore | Gear window, leaves Gear with a paper shopping bag, surf rack, plaza bench | Shore | North log at the beach fire | Blue tee |
 | Shopper (Nico) | Wear window, notice board, plaza bench, looks around the plaza | Same loop | Same loop | West cottage | Light-blue tee |
 | Kai | Kneels by the boards in the sand to wax a board, then surfs it east of Steve's spot | Waxes the board, surfs it, watches the water, browses the Gear window | Watches the water | West cottage | Teal rash guard, long hair, barefoot, coral board under the arm. Explains how to wax a board and points to Gear for wax. |
 | Noa | West cottage | Plays guitar on the beach bench below the west wall, watches the volleyball net | Waits by the fire pit | West log at the beach fire, playing guitar (note emote) with Rui and Sol chatting | Coral tee, curly hair, yellow guitar on the back. Invites the player to the fire. |
 | Luz and Ivo | Seated across the western table on the Beach Club deck, chatting over coffee after a surf (coffee emote, ends with a heart) | Same | Same | Same seats, a quieter exchange under the deck lights | Coral and sky tees. |
+| Neri | Turns the Boards placard to OPEN and sweeps beside the doorway | Sweeps by Boards | Turns it to SHUT | On duty beside Boards | Teal apron. The placard leaves the shop accessible. |
+| Mo | Scans the shore from the lifeguard tower window | Same | Same | Heads inside the Beach Club | Coral lifeguard cap. |
+| Ren | Skates across the street north of the plaza | Same | Same | East cottage | Lilac tee and a coral skateboard. |
 
 ---
 
@@ -177,7 +180,7 @@ Shopkeeper: bearded man, white cap with wave mark, white SURFBIT tee
 
 Mina browses the center-left board rack and walks around nearby. Teo makes a
 loop: the board display, the fin table and the board rack. At night and dawn,
-Teo leaves through the exit mat and comes back in during the day.
+Teo carries a paper bag through the exit mat and comes back in during the day.
 
 ---
 
@@ -225,9 +228,10 @@ rack uses `narrowRug`), log posts at the entrance.
 
 Shopkeeper: curly-haired woman, white cap, cream tee (`idle`, behind the counter).
 
-Ada browses the hoodie rack and walks around nearby. Jo makes a loop: the swim
+Lina restocks from the side of the folded tee table during the morning and
+day. Ada browses the hoodie rack and walks around nearby. Jo makes a loop: the swim
 rack, the wall mirror, the cap table and the tee table. At night and dawn,
-Jo leaves through the exit mat and comes back in during the day.
+Jo carries a paper bag through the exit mat and comes back in during the day.
 
 The Wave Trucker Cap is displayed for sale at Goods (§8).
 
@@ -629,9 +633,10 @@ accent, hibiscus tee, cream shorts. **Surf coach:** Ben (`idle`, school
 corner at (16, 6)): sun-dark hair, teal wetsuit (`wetsuit: true`), barefoot. Their lines
 invite you to book a lesson or rent a board; no prices.
 
-Sana wanders near the café table and looks toward it between walks. Finn sits
-at the table, then browses the lesson board and board rack and stops by the bean shelf.
+Sana carries a serving tray from the bar to the café table. Finn sits at the
+table, then browses the lesson board and board rack and stops by the bean shelf.
 Finn arrives at dawn for coffee and leaves through the exit mat at night.
+Sana wipes the café table once Finn has gone.
 
 ---
 

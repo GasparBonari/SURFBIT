@@ -85,7 +85,7 @@ src/
 │   │   ├── canvas.ts         ✅ makeCanvas, rect, px, ellipse, box, rng, shade
 │   │   ├── font.ts           ✅ 3×5 pixel font for in-world signs
 │   │   ├── tiles.ts          ✅ tileset generator, TILE_NAMES, LEGEND
-│   │   ├── characters.ts     ✅ character spritesheets (standing, seated, kneeling, on the water), autoOutline, shadow
+│   │   ├── characters.ts     ✅ character spritesheets, including working and carrying items, autoOutline, shadow
 │   │   ├── props.ts          ✅ PROPS registry, shared props and interaction marker
 │   │   ├── townProps.ts      ✅ town foliage, fixtures, beach props, gull and footprints
 │   │   ├── shore.ts          ✅ smooth coastline overlay (wet sand, swash, ripples)
@@ -262,17 +262,20 @@ export type MapObject =
       routine?: RoutineStop[]; name: string; lines?: string[] };
 
 export interface RoutineStop {
-  x: number; y: number;                         // stand tile, furniture tile for "sit", doorway for "leave",
+  x: number; y: number;                         // stand tile, furniture tile for "sit", tower tile for "watch", doorway for "leave",
                                                 // sand at the water's edge for "surf"
-  action: "stand" | "browse" | "look-around" | "sit" | "leave" | "wax" | "surf";
+  action: "stand" | "browse" | "look-around" | "sit" | "leave" | "wax" | "surf" | "work" | "watch";
   facing?: Dir;                                 // required except for "look-around" and "leave"
-  seat?: { x: number; y: number };              // "sit" only, as for seated NPCs
+  seat?: { x: number; y: number };              // "sit" or "watch", as for seated NPCs
   lineup?: { x: number; y: number };            // "surf" only: water tile where the surfer waits for a wave
   ride?: { x: number; y: number };              // "surf" only: water tile where a ride ends
   seconds: number;
   times?: TimeOfDay[];                          // when the stop is in the loop; all times by default
   pace?: "walk" | "jog";                        // jog doubles the speed of the walk here
   emote?: EmoteKind;                            // shown 0.5 s after arriving, then every 9 s
+  item?: CharacterItem;                        // work tool, or a carry item for "stand" and "leave"
+  afterLeaves?: string;                         // "work" waits for this NPC to go through a doorway
+  sign?: { x: number; y: number; closed: boolean }; // adjacent door placard and the side to show
 }
 ```
 
@@ -367,7 +370,8 @@ or their exact color values.
 
 For shared dialogue, add a string map property `conversations` containing
 JSON, for example `[{"times":["day"],"turns":[{"speaker":"tali","text":"Boards first?"},{"speaker":"rui","text":"See you there."}]}]`.
-Routine stops in an NPC's `data` take the same `times`, `pace`, `lineup` and `ride` fields as the map types.
+Routine stops in an NPC's `data` take the same fields as the map types, including
+`times`, surf coordinates and job items.
 
 For example, set the `data` property on a `spawn` point named `door` to
 `{"facing":"up"}`. Include the spawn keys used by the map's entry points.
@@ -467,6 +471,16 @@ looks and prop tints, then run `npm run check`.
   and lays the look's board flat beside the knees (`npc:<map>:<id>:board`,
   depth 1). The hands rub the board until the stop ends, then the NPC stands
   and picks it up. A seated NPC whose look has a `guitar` strums the same way.
+- Town jobs use routine stops. A `work` stop uses the broom, stock, placard
+  or cloth sheet (`npc:<map>:<id>:<item>`) on arrival. The work tile stays
+  clear of doorways, displays and signs. A placard is decorative and flips
+  partway through the stop. On map entry, its frame matches an initial
+  placard stop for the current schedule. A wipe stop can wait for a named
+  guest to leave. A `watch` stop uses the seat approach to put the guard in
+  the tower window. Tray, bag and skateboard sheets appear on the walk to
+  a `stand` or `leave` stop. The skater uses normal collision at 64 px/s.
+  Reduced motion freezes these routines in place. A job NPC frozen mid-route
+  leaves the route passable for the player.
 - `surf` walks to the sand at the water's edge, faces the water for 1.2 s,
   then paddles straight out to the `lineup` at 18 px/s on the paddle sheet,
   sits on the board, and bobs as swells pass under it. After at least 1.5 s,

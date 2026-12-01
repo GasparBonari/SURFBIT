@@ -8,7 +8,7 @@ import { TILE, TILE_NAMES } from "./art/tiles";
 import { MAPS } from "./maps";
 import type { MapKey } from "./maps/types";
 import {
-  buildingLightTextureKey, buildingTextureKey, npcBoardTextureKey, npcKneelingTextureKey, npcSeatedTextureKey,
+  buildingLightTextureKey, buildingTextureKey, npcBoardTextureKey, npcItemTextureKey, npcKneelingTextureKey, npcSeatedTextureKey,
   npcTextureKey, npcWaterTextureKey, propTextureKey, type ArtFrame,
 } from "./textures";
 
@@ -63,6 +63,9 @@ it("ships all art required by each map at the point of entry", async () => {
         const { id } = object;
         const actions = new Set(object.routine?.map(({ action }) => action));
         const keys = [npcTextureKey(map, id)];
+        for (const { item } of object.routine ?? []) {
+          if (item) keys.push(npcItemTextureKey(map, id, item));
+        }
         if (actions.has("sit")) keys.push(npcSeatedTextureKey(map, id));
         if (actions.has("wax")) keys.push(npcKneelingTextureKey(map, id));
         if (actions.has("surf")) keys.push(npcWaterTextureKey(map, id, "paddle"), npcWaterTextureKey(map, id, "ride"));

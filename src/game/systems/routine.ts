@@ -1,4 +1,4 @@
-import type { Dir } from "../art/characters";
+import type { CharacterItem, Dir } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
 import type { RoutineStop, TimeOfDay } from "../maps/types";
 import type { BlockedGrid, Point } from "./collision";
@@ -7,6 +7,7 @@ import { PEEL_SPEED } from "./swells";
 
 export const ROUTINE_SPEED = 28;
 export const JOG_SPEED = 56;
+const SKATE_SPEED = 64;
 export const PADDLE_SPEED = 18;
 /** Riders keep pace with the break as it peels down the coast. */
 export const RIDE_SPEED = PEEL_SPEED;
@@ -38,7 +39,7 @@ export interface RoutineBody {
   face(direction: Dir): void;
   /** Whether the character could stand, or sit when `seated`, at the point without overlapping anyone. */
   isFree(point: Point, seated: boolean): boolean;
-  sit(seat: Point, facing: Dir): void;
+  sit(seat: Point, facing: Dir, watch: boolean): void;
   rise(point: Point): void;
   place(point: Point): void;
   /** Goes through the doorway it stands on, out of sight and out of the way. */
@@ -48,8 +49,11 @@ export interface RoutineBody {
   emote(kind: EmoteKind): void;
   /** Kneels facing a board laid on the next tile. `rise` stands back up. */
   kneel(facing: Dir): void;
-  /** Keeps busy hands moving at a stop: waxing, or playing an instrument while seated. */
+  /** Animates the hands at a work stop, while waxing, or while playing an instrument. */
   work(): void;
+  equip(item?: CharacterItem): void;
+  guestHasLeft(id: string): boolean;
+  flipSign(sign: NonNullable<RoutineStop["sign"]>): void;
   /** Swaps between walking on land, paddling or sitting on a board, and riding a wave. */
   wade(mode: WaterMode): void;
   /** Moves straight toward `target` over water, up to `distance` px; true once there. */
@@ -65,7 +69,7 @@ export function runsAt(times: readonly TimeOfDay[] | undefined, time: TimeOfDay)
 
 /** Tiles a character may end its walk on for this stop. */
 export function stopGoal(stop: RoutineStop, blocked: BlockedGrid): (tile: Tile) => boolean {
-  if (stop.action !== "sit") return ({ x, y }) => x === stop.x && y === stop.y;
+  if (stop.action !== "sit" && stop.action !== "watch") return ({ x, y }) => x === stop.x && y === stop.y;
   const approaches = new Set(neighbours(stop).filter((tile) => isOpen(blocked, tile)).map(({ x, y }) => `${x},${y}`));
   return ({ x, y }) => approaches.has(`${x},${y}`);
 }
@@ -80,6 +84,7 @@ function near(a: Point, b: Point) {
 }
 
 export class Routine {
+  readonly hasJobs: boolean;
   private index = -1;
   private time: TimeOfDay = "day";
   private inside = false;
@@ -95,7 +100,9 @@ export class Routine {
   private kneeling = false;
   private surf?: { phase: SurfPhase; ms: number };
 
-  constructor(private readonly stops: readonly RoutineStop[], private readonly random: () => number = Math.random) {}
+  constructor(private readonly stops: readonly RoutineStop[], private readonly random: () => number = Math.random) {
+    this.hasJobs = stops.some(({ action, item }) => action === "work" || action === "watch" || item);
+  }
 
   get seated(): boolean {
     return this.seatedFrom !== undefined;
@@ -130,7 +137,8 @@ export class Routine {
 
   /** Standing at a stop, where turning to look at someone doesn't break a pose. */
   get settled(): boolean {
-    return this.arrived && !this.seated && !this.inside && !this.kneeling && !this.surf;
+    return this.arrived && !this.seated && !this.inside && !this.kneeling && !this.surf
+      && this.stops[this.index].action !== "work";
   }
 
   /**
@@ -151,6 +159,10 @@ export class Routine {
         this.index = index;
         this.path = [];
         this.arrive(body);
+        if (stop.sign) {
+          body.flipSign(stop.sign);
+          this.cue = 1;
+        }
         return;
       }
     }
@@ -164,6 +176,8 @@ export class Routine {
       this.walk(delta, body, blocked);
       return;
     }
+    const guest = this.stops[this.index].afterLeaves;
+    if (this.remainingMs > 0 && guest && !body.guestHasLeft(guest)) return;
     this.remainingMs -= delta;
     if (this.surf) this.surfSession(delta, body);
     else if (this.remainingMs <= 0) this.leave(body, blocked);
@@ -171,8 +185,8 @@ export class Routine {
   }
 
   /**
-   * Reduced motion: finish the current walk in one jump so nobody stays parked
-   * mid-path. A new time of day waits until motion resumes, then they walk.
+   * Reduced motion freezes jobs where they are. Other walkers finish their
+   * current path in one jump. Schedule changes wait until motion resumes.
    */
   settle(body: RoutineBody, blocked: BlockedGrid, time: TimeOfDay) {
     if (this.index < 0) this.start(body, blocked, time);
@@ -185,7 +199,7 @@ export class Routine {
       this.surf = undefined;
       return;
     }
-    if (this.arrived) return;
+    if (this.hasJobs || this.arrived) return;
     const destination = this.path.at(-1) ?? body.position;
     if (!body.isFree(destination, false)) return;
     body.place(destination);
@@ -212,6 +226,7 @@ export class Routine {
       this.path = path.map(tileCenter);
       this.arrived = false;
       this.waitMs = 0;
+      body.equip(stop.action === "work" ? undefined : stop.item);
       // Already there, as when a stop is the only one at this time of day: stay put.
       if (this.snap(body)) this.arrive(body);
       return;
@@ -220,6 +235,7 @@ export class Routine {
     this.path = [];
     this.arrived = true;
     this.remainingMs = GIVE_UP_MS;
+    body.equip();
   }
 
   /** Drops path points already reached; true once the path is done. */
@@ -238,9 +254,11 @@ export class Routine {
       return;
     }
     const target = this.path[0];
-    const jog = this.stops[this.index].pace === "jog";
-    const speed = jog ? JOG_SPEED : ROUTINE_SPEED;
-    if (body.step(target, speed * delta / 1000, jog ? JOG_ANIMATION_RATE : 1)) {
+    const stop = this.stops[this.index];
+    const skate = stop.item === "skateboard";
+    const jog = stop.pace === "jog";
+    const speed = skate ? SKATE_SPEED : jog ? JOG_SPEED : ROUTINE_SPEED;
+    if (body.step(target, speed * delta / 1000, skate ? 0.65 : jog ? JOG_ANIMATION_RATE : 1)) {
       this.waitMs = 0;
       return;
     }
@@ -256,6 +274,7 @@ export class Routine {
     this.cueMs = this.cueDelay(stop);
     this.glance = undefined;
     this.emoteMs = EMOTE_DELAY_MS;
+    body.equip(stop.afterLeaves ? undefined : stop.item);
     if (stop.action === "leave") {
       this.inside = true;
       body.hide();
@@ -265,7 +284,7 @@ export class Routine {
     } else if (stop.action === "surf" && stop.facing) {
       body.face(stop.facing);
       this.surf = { phase: "ready", ms: SURF_READY_MS };
-    } else if (stop.action === "sit" && stop.facing) {
+    } else if ((stop.action === "sit" || stop.action === "watch") && stop.facing) {
       const seat = seatPoint(stop);
       // Someone else took the seat: skip it.
       if (!body.isFree(seat, true)) {
@@ -273,13 +292,18 @@ export class Routine {
         return;
       }
       this.seatedFrom = { ...body.position };
-      body.sit(seat, stop.facing);
+      body.sit(seat, stop.facing, stop.action === "watch");
     } else if (stop.facing) {
       body.face(stop.facing);
     }
   }
 
   private leave(body: RoutineBody, blocked: BlockedGrid) {
+    const stop = this.stops[this.index];
+    if (stop.action === "watch" && this.seated && this.nextStop() === this.index) {
+      this.remainingMs = stop.seconds * 1000;
+      return;
+    }
     if (this.kneeling) {
       body.rise(body.position);
       this.kneeling = false;
@@ -291,7 +315,6 @@ export class Routine {
       this.seatedFrom = undefined;
     }
     if (this.inside) {
-      const stop = this.stops[this.index];
       if (this.nextStop() === this.index) {
         this.remainingMs = stop.seconds * 1000;
         return;
@@ -322,6 +345,26 @@ export class Routine {
         body.emote(stop.emote);
         this.emoteMs = EMOTE_REPEAT_MS;
       }
+    }
+    if (stop.action === "work") {
+      body.equip(stop.item);
+      body.work();
+      if (stop.sign && this.cue === 0 && this.remainingMs <= stop.seconds * 500) {
+        body.flipSign(stop.sign);
+        this.cue++;
+      }
+      return;
+    }
+    if (stop.action === "watch") {
+      this.cueMs -= delta;
+      if (this.cueMs <= 0) {
+        this.cue++;
+        this.cueMs = this.cueDelay(stop);
+        const facing = stop.facing ?? "down";
+        const scan: Dir[] = [facing, "left", facing, "right"];
+        body.face(scan[this.cue % scan.length]);
+      }
+      return;
     }
     if (stop.action === "sit" || stop.action === "wax") {
       body.work();

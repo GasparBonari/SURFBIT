@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Dir } from "../art/characters";
+import type { CharacterItem, Dir } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
 import { TILE } from "../art/tiles";
 import type { RoutineStop, TimeOfDay } from "../maps/types";
@@ -25,6 +25,9 @@ class FakeBody implements RoutineBody {
   /** Where the character came back out of a doorway. */
   shownAt?: Point;
   animationRate = 1;
+  item?: CharacterItem;
+  guestAway = false;
+  signs: NonNullable<RoutineStop["sign"]>[] = [];
 
   constructor(private readonly blocked: BlockedGrid, tile: { x: number; y: number }) {
     this.position = tileCenter(tile);
@@ -96,6 +99,18 @@ class FakeBody implements RoutineBody {
 
   work() {
     this.working++;
+  }
+
+  equip(item?: CharacterItem) {
+    this.item = item;
+  }
+
+  guestHasLeft() {
+    return this.guestAway;
+  }
+
+  flipSign(sign: NonNullable<RoutineStop["sign"]>) {
+    this.signs.push(sign);
   }
 
   wade(mode: WaterMode) {
@@ -397,6 +412,65 @@ describe("Routine schedules", () => {
     run(routine, body, open, 1_008);
     expect(body.position.x - from).toBeCloseTo(JOG_SPEED * 63 * 16 / 1000, 0);
     expect(body.animationRate).toBeGreaterThan(1);
+  });
+});
+
+describe("Town jobs", () => {
+  const open = grid(["......", "......", "......"]);
+  const counter: RoutineStop = { x: 1, y: 1, action: "stand", facing: "right", seconds: 0.1 };
+
+  it("carries a bag during the walk out and freezes mid-stride under reduced motion", () => {
+    const body = new FakeBody(open, counter);
+    const door: RoutineStop = { x: 5, y: 1, action: "leave", seconds: 8, item: "bag" };
+    const routine = new Routine([counter, door]);
+    run(routine, body, open, 400);
+    expect(routine.walking).toBe(true);
+    expect(body.item).toBe("bag");
+    const position = body.position;
+
+    routine.settle(body, open, "night");
+    expect(body.position).toEqual(position);
+    expect(body.hidden).toBe(false);
+
+    run(routine, body, open, 3_000);
+    expect(body.hidden).toBe(true);
+    expect(body.position).toEqual(tileCenter(door));
+  });
+
+  it("waits for the guest to leave before starting to wipe the table", () => {
+    const body = new FakeBody(open, counter);
+    const table: RoutineStop = {
+      x: 2, y: 1, action: "work", facing: "right", item: "cloth", afterLeaves: "guest", seconds: 1,
+    };
+    const routine = new Routine([table, counter]);
+    run(routine, body, open, 2_000);
+    expect(body.position).toEqual(tileCenter(table));
+    expect(body.item).toBeUndefined();
+    expect(body.working).toBe(0);
+
+    body.guestAway = true;
+    run(routine, body, open, 500);
+    expect(body.item).toBe("cloth");
+    expect(body.working).toBeGreaterThan(0);
+
+    run(routine, body, open, 600);
+    expect(body.item).toBeUndefined();
+    expect(routine.walking).toBe(true);
+  });
+
+  it("flips the sign once after reaching the closing job", () => {
+    const body = new FakeBody(open, counter);
+    const sign = { x: 3, y: 0, closed: true };
+    const closing: RoutineStop = {
+      x: 3, y: 1, action: "work", facing: "up", item: "placard", sign, seconds: 3, times: ["night"],
+    };
+    const routine = new Routine([{ ...counter, times: ["day"] }, closing]);
+    run(routine, body, open, 16, "day");
+    run(routine, body, open, 1_800, "night");
+    expect(body.item).toBe("placard");
+    expect(body.signs).toEqual([]);
+    run(routine, body, open, 2_200, "night");
+    expect(body.signs).toEqual([sign]);
   });
 });
 

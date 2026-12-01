@@ -5,7 +5,13 @@ import type { PropSpec } from "./props";
 /** Flame strip drawn over the fire pit after sunset. */
 export const FLAMES = { w: 14, h: 18, frames: 4 };
 /** A board laid flat on the sand for waxing, nose to the right. */
-export const FLAT_BOARD = { w: 22, h: 9 };
+export const FLAT_BOARD = { w: 32, h: 11 };
+
+// Width and rail edges of each run, from the squash tail to the lifted nose.
+const WAX_BOARD_RAILS = [
+  [1, 4, 7], [2, 3, 8], [4, 3, 9], [12, 2, 9], [3, 2, 8],
+  [3, 2, 7], [2, 2, 6], [1, 3, 5], [1, 3, 4], [1, 3, 3],
+] as const;
 
 function stone(ctx: Ctx, x: number, y: number, w: number, h: number) {
   rect(ctx, x + 1, y, w - 2, h, P.rockDark);
@@ -83,17 +89,18 @@ export function drawFlames(ctx: Ctx, ox: number, frame: number) {
 
 /** Leaves a pixel on every side for the outline. */
 export function drawFlatBoard(ctx: Ctx, color: string) {
-  const length = FLAT_BOARD.w - 2;
-  const mid = 4;
-  for (let i = 0; i < length; i++) {
-    const half = i < 3 ? 1 + Math.floor(i / 2) : Math.round(2.6 * Math.sqrt(Math.max(0, 1 - ((i - 8) / 12) ** 2)));
-    if (half < 1) continue;
-    const x = i + 1;
-    rect(ctx, x, mid - half, 1, 2 * half + 1, color);
-    px(ctx, x, mid + half, shade(color, -0.18));
-    if (half > 1) px(ctx, x, mid - half, shade(color, 0.3));
+  const litRail = shade(color, 0.3);
+  const shadedRail = shade(color, -0.18);
+  const stringer = shade(color, -0.12);
+  let x = 1;
+  for (const [width, top, bottom] of WAX_BOARD_RAILS) {
+    rect(ctx, x, top, width, bottom - top + 1, color);
+    if (bottom > top) rect(ctx, x, bottom, width, 1, shadedRail);
+    if (bottom - top > 2) rect(ctx, x, top, width, 1, litRail);
+    x += width;
   }
-  rect(ctx, 4, mid, 14, 1, shade(color, -0.12));
-  // Fresh wax bumps on the deck.
-  for (const [x, y] of [[7, 3], [13, 5]]) px(ctx, x, y, P.cream);
+  rect(ctx, 3, 6, 17, 1, stringer);
+  rect(ctx, 20, 5, 5, 1, stringer);
+  rect(ctx, 25, 4, 4, 1, stringer);
+  for (const [x, y] of [[6, 5], [9, 7], [11, 5], [13, 7]]) px(ctx, x, y, P.cream);
 }

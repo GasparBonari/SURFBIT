@@ -12,6 +12,13 @@ const stripedAwnings = { window: P.flagBlue, door: P.terracotta };
 const DAYLIGHT: TimeOfDay[] = ["dawn", "day", "dusk"];
 const WEST_COTTAGE = { x: 4, y: 5 };
 const EAST_COTTAGE = { x: 20, y: 5 };
+const GEAR_DOOR = { x: 43, y: 11 };
+const CLUB_DOOR = { x: 47, y: 23 };
+const BOARDS_PLACARD = { x: 13, y: 11 };
+const BOARDS_JOBS = { x: 13, y: 12 };
+const BOARDS_OPEN: TimeOfDay[] = ["dawn", "day"];
+const BOARDS_CLOSING: TimeOfDay[] = ["dusk", "night"];
+const TOWER = { x: 55, y: 32 };
 /** The beach bonfire and the driftwood logs around it, lit after sunset. */
 const FIRE = { x: 21, y: 35 };
 const FIRE_LOGS = { west: { x: 19, y: 35 }, east: { x: 23, y: 35 }, north: { x: 21, y: 33 } };
@@ -92,7 +99,7 @@ const def: MapDef = {
     },
     {
       type: "building", id: "gear", label: "Gear",
-      x: 39, y: 5, w: 9, h: 7, door: { x: 43, y: 11 },
+      x: 39, y: 5, w: 9, h: 7, door: GEAR_DOOR,
       style: { roof: "thatch", wall: P.wood, front: "gear" },
       interact: { kind: "enter", target: "gear", spawn: "door" },
     },
@@ -110,10 +117,11 @@ const def: MapDef = {
     },
     {
       type: "building", id: "beach-club", label: "Beach Club",
-      x: 41, y: 17, w: 12, h: 7, door: { x: 47, y: 23 },
+      x: 41, y: 17, w: 12, h: 7, door: CLUB_DOOR,
       style: { roof: "indigo", wall: P.wood, front: "cafe" },
       interact: { kind: "enter", target: "beach-club", spawn: "door" },
     },
+    { type: "prop", prop: "doorPlacard", ...BOARDS_PLACARD },
     { type: "prop", prop: "plazaLogo", x: 25, y: 18 },
     {
       type: "prop", prop: "signpost", x: 32, y: 29,
@@ -134,7 +142,7 @@ const def: MapDef = {
     },
     { type: "prop", prop: "surfRack", x: 6, y: 11 },
     { type: "prop", prop: "surfRack", x: 48, y: 12 },
-    { type: "prop", prop: "tower", x: 55, y: 32 },
+    { type: "prop", prop: "tower", ...TOWER },
     { type: "prop", prop: "beachFlag", x: 54, y: 26 },
     { type: "prop", prop: "chalkboard", x: 49, y: 26 },
     { type: "prop", prop: "stringLights", x: 42, y: 24 },
@@ -144,6 +152,38 @@ const def: MapDef = {
     { type: "prop", prop: "volleyballNet", x: 2, y: 38 },
     { type: "prop", prop: "firePit", ...FIRE },
     ...placeProps("driftLog", Object.values(FIRE_LOGS).map(({ x, y }) => [x, y])),
+    {
+      type: "npc", id: "neri", ...BOARDS_JOBS, behavior: "routine", name: "Neri",
+      routine: [
+        { ...BOARDS_JOBS, action: "work", item: "placard", sign: { ...BOARDS_PLACARD, closed: false }, facing: "up", seconds: 3, times: BOARDS_OPEN },
+        { ...BOARDS_JOBS, action: "work", item: "broom", facing: "down", seconds: 12, times: BOARDS_OPEN },
+        { x: 14, y: 12, action: "stand", facing: "down", seconds: 25, times: BOARDS_OPEN },
+        { ...BOARDS_JOBS, action: "work", item: "placard", sign: { ...BOARDS_PLACARD, closed: true }, facing: "up", seconds: 3, times: BOARDS_CLOSING },
+        { x: 14, y: 12, action: "stand", facing: "down", seconds: 25, times: BOARDS_CLOSING },
+      ],
+      look: { skin: P.skin3, hair: P.ink, hairStyle: "bun", shirt: P.teal, shorts: P.cream, apron: P.signTealDark },
+      lines: ["I’m sweeping the sand away before it gets under the board racks again."],
+    },
+    {
+      type: "npc", id: "mo", x: 54, y: 32, behavior: "routine", name: "Mo",
+      routine: [
+        { ...TOWER, action: "watch", seat: { x: 5, y: 0 }, facing: "down", seconds: 60, times: DAYLIGHT },
+        { ...CLUB_DOOR, action: "leave", seconds: 30, times: ["night"] },
+      ],
+      look: {
+        skin: P.skin2, hair: P.woodDeep, hairStyle: "short", shirt: P.coral, shorts: P.navy,
+        hat: { style: "cap", color: P.coral, brim: P.cream },
+      },
+    },
+    {
+      type: "npc", id: "ren", x: 21, y: 13, behavior: "routine", name: "Ren",
+      routine: [
+        { x: 21, y: 13, action: "stand", facing: "right", item: "skateboard", seconds: 2, times: DAYLIGHT },
+        { x: 34, y: 13, action: "stand", facing: "left", item: "skateboard", seconds: 2, times: DAYLIGHT },
+        { ...EAST_COTTAGE, action: "leave", seconds: 30, times: ["night"] },
+      ],
+      look: { skin: P.skin2, hair: P.ink, hairStyle: "curly", shirt: P.lilac, shorts: P.navy, shoes: P.cream },
+    },
     {
       type: "npc", id: "tali", x: 25, y: 17, behavior: "routine", name: "Tali",
       routine: [
@@ -213,6 +253,8 @@ const def: MapDef = {
       type: "npc", id: "sol", x: 45, y: 13, behavior: "routine", name: "Sol",
       routine: [
         { x: 45, y: 12, action: "stand", facing: "up", seconds: 6, times: ["day"] },
+        { ...GEAR_DOOR, action: "leave", seconds: 8, times: ["day"] },
+        { x: 46, y: 13, action: "stand", facing: "down", item: "bag", seconds: 5, times: ["day"] },
         { x: 48, y: 13, action: "browse", facing: "up", seconds: 8, times: ["dawn", "day"] },
         { x: 34, y: 23, action: "sit", facing: "down", seat: { x: 4, y: 8 }, seconds: 12, emote: "note", times: ["day"] },
         { x: 45, y: 36, action: "look-around", facing: "down", seconds: 10, times: ["dawn", "dusk"] },

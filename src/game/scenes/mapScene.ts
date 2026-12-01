@@ -21,6 +21,7 @@ import { Reactions } from "../systems/reactions";
 import { Sea } from "../systems/sea";
 import { closestWithin, REMARK_RANGE, surfRemark } from "../systems/remarks";
 import { spawnObjects } from "../systems/objects";
+import type { RoutineBody } from "../systems/routine";
 import { loadMapAtlas, TILESET_KEY } from "../textures";
 import { SURF_SCENE_KEY, type WorldClock } from "./keys";
 
@@ -131,7 +132,7 @@ export function createMapScene(
         const ground = tilemap.createLayer(0, tileset);
         if (!ground) throw new Error(`Could not create the ground layer for "${map}"`);
 
-        const { animated, lights } = spawnObjects(this, def);
+        const { animated, lights, flipSign } = spawnObjects(this, def);
         this.blocked = buildBlocked(def);
         const player = new Player(this, start, this.blocked);
         player.setAppearance(useSettings.getState().appearance);
@@ -143,7 +144,12 @@ export function createMapScene(
         const showEmote = (npc: Npc, kind: EmoteKind) => emotes.show(npc, kind);
         const sea = Sea.create(this, def, this.worldElapsed);
         this.sea = sea;
-        this.npcs = def.objects.flatMap((object) => object.type === "npc" ? [new Npc(this, def.key, object, showEmote, sea)] : []);
+        const jobs: Pick<RoutineBody, "guestHasLeft" | "flipSign"> = {
+          guestHasLeft: (id) => this.npcs.some((npc) => npc.definition.id === id && !npc.present),
+          flipSign,
+        };
+        this.npcs = def.objects.flatMap((object) =>
+          object.type === "npc" ? [new Npc(this, def.key, object, showEmote, sea, jobs)] : []);
         this.reactions = new Reactions(this.npcs, showEmote);
         this.conversations = new Conversations(this, def.conversations ?? [], this.npcs, emotes);
         const talkingNpcs = this.npcs.filter((npc) => npc.definition.lines?.length || this.conversations?.joins(npc));
@@ -316,24 +322,26 @@ export function createMapScene(
     }
 
     update(time: number, delta: number) {
-      if (!this.player) return;
+      const { player } = this;
+      if (!player) return;
       this.worldElapsed += delta;
       const reduced = prefersReducedMotion();
       const overlayOpen = isOverlayOpen(useUI.getState());
       const now = this.timeOfDay();
       if (!this.transitioning) {
         const present = () => this.npcs.filter((npc) => npc.present).map((npc) => npc.sprite);
-        this.player.update(delta, present(), this.interactions?.reachesDoorway);
+        const playerObstacles = this.npcs.filter((npc) => npc.blocksPlayer(player.sprite, reduced)).map((npc) => npc.sprite);
+        player.update(delta, playerObstacles, this.interactions?.reachesDoorway);
         for (const npc of this.npcs) {
           // Someone may have just stepped out of a doorway, so look again for each NPC.
-          const obstacles = [this.player.sprite, ...present().filter((sprite) => sprite !== npc.sprite)];
+          const obstacles = [player.sprite, ...present().filter((sprite) => sprite !== npc.sprite)];
           npc.update(delta, this.blocked, obstacles, { paused: overlayOpen, reduced, time: now });
         }
-        if (!overlayOpen && !reduced) this.reactions?.update(delta, this.player.sprite);
-        this.interactions?.update(time, this.player.sprite, this.player.direction);
+        if (!overlayOpen && !reduced) this.reactions?.update(delta, player.sprite);
+        this.interactions?.update(time, player.sprite, player.direction);
       }
       this.conversations?.update(
-        delta, this.player.sprite, { paused: this.transitioning || overlayOpen, reduced }, now, this.interactions?.targetNpc,
+        delta, player.sprite, { paused: this.transitioning || overlayOpen, reduced }, now, this.interactions?.targetNpc,
       );
       this.emotes?.update(delta, {
         reduced,
@@ -341,7 +349,7 @@ export function createMapScene(
         target: this.interactions?.targetNpc,
         avoid: [this.conversations?.bubbleBounds, this.interactions?.markerBounds],
       });
-      this.ambient?.update(delta, this.player.sprite);
+      this.ambient?.update(delta, player.sprite);
       this.sea?.update(delta, reduced);
       this.daylight?.update(this.worldElapsed, useSettings.getState().townLighting, reduced);
     }

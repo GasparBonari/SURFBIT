@@ -369,7 +369,7 @@ traditional shop", so record this as a decision.
     the saved result without blocking the return to the beach. Compare
     the beach at day and night with `beach-town.webp`.
 
-- [ ] **7.10 Town jobs and street life**
+- [x] **7.10 Town jobs and street life**
   - Do: shopkeepers sweep the doorway, restock a display or flip the door
     sign at closing. Beach Club staff carry trays and wipe tables after
     guests leave. A lifeguard watches from the tower. Shoppers leave stores
@@ -455,3 +455,5 @@ traditional shop", so record this as a decision.
 - 2026-12-01 — Step 7.5 follow-up. Reworked the surf session's look. The rider now has a side-on surf stance with arms out: they pump along the wave, lean back with the nose up to climb or stall, and drive forward with the nose down to drop. The board leaves a fading foam trail. The wave is painted per pixel: a lip that pitches over a dark barrel in the pocket, a foam curtain, crest spray near the curl, water streaks climbing a shaded face, and tumbling whitewater behind a rolling foam ball. Checked steering in every direction and the repaint cost (about 4 ms every 90 ms) in Chromium.
 - 2026-12-01 — Step 7.5 follow-up. Made the surf session's barrel more realistic: the lip thickens and arcs out and down over a tube that is lit near the falling lip and dark at the back, a rounded foam ball rolls out of it, and the whitewater is cloudy foam rather than repeated shapes. Shading now uses flat bands with short ordered-dither blends. Checked a session in Chromium (repaint about 3.5 ms every 90 ms).
 - 2026-12-01 — Step 7.5 follow-up. The passing curl now clears tokens, rocks and kelp before collision checks, so they disappear from the whitewater.
+- 2026-12-01 — Step 7.10 complete. Added map-authored jobs for sweeping and turning the Boards placard, restocking Wear, serving and cleaning at the Beach Club, and watching from the lifeguard tower. Shoppers carry bags and a skater crosses the main street. Verified reduced motion, door access, product inspection and sign reads in Chromium, and compared the town, Boards and Wear with their references.
+- 2026-12-01 — Step 7.9 follow-up. Redrew Kai's waxing board with a longer outline, a tapered nose and a squash tail, then checked it under Kai's hands in Chromium.

@@ -1,14 +1,14 @@
 import type Phaser from "phaser";
 import { FLAT_BOARD } from "../art/beachLife";
-import { CHAR_H, KNEEL_DROP, SEATED_DROP, type Dir } from "../art/characters";
+import { CHAR_H, CHAR_W, KNEEL_DROP, SEATED_DROP, type CharacterItem, type Dir } from "../art/characters";
 import type { EmoteKind } from "../art/emotes";
 import { TILE } from "../art/tiles";
 import type { MapKey, MapObject, TimeOfDay } from "../maps/types";
 import {
-  npcBoardTextureKey, npcKneelingTextureKey, npcSeatedTextureKey, npcTextureKey, npcWaterTextureKey, requireTexture,
+  npcBoardTextureKey, npcItemTextureKey, npcKneelingTextureKey, npcSeatedTextureKey, npcTextureKey, npcWaterTextureKey, requireTexture,
 } from "../textures";
 import { Character } from "./character";
-import { canStandAt, moveWithCollision, type BlockedGrid, type Point } from "./collision";
+import { canStandAt, charactersOverlap, moveWithCollision, type BlockedGrid, type Point } from "./collision";
 import type { Reactor } from "./reactions";
 import { Routine, type RoutineBody, type WaterMode } from "./routine";
 import type { Sea } from "./sea";
@@ -32,6 +32,8 @@ export class Npc extends Character implements Reactor {
   private readonly waterSheets?: Record<Exclude<WaterMode, "land">, string>;
   private readonly board?: Phaser.GameObjects.Image;
   private readonly routine?: Routine;
+  private readonly itemSheets = new Map<CharacterItem, string>();
+  private item?: CharacterItem;
   private drop = 0;
   private lifted = 0;
   private destination?: Point;
@@ -39,6 +41,7 @@ export class Npc extends Character implements Reactor {
   private blocked: BlockedGrid = [];
   private obstacles: readonly Point[] = [];
   private glance?: { target: Point; remainingMs: number; restore: Dir };
+  private yielding = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -46,6 +49,7 @@ export class Npc extends Character implements Reactor {
     readonly definition: NpcDefinition,
     private readonly onEmote: (npc: Npc, kind: EmoteKind) => void = () => undefined,
     private readonly sea?: Sea,
+    private readonly jobs?: Pick<RoutineBody, "guestHasLeft" | "flipSign">,
   ) {
     const { id, x, y, seat, routine } = definition;
     const home = { x: (x + 0.5) * TILE + (seat?.x ?? 0), y: (y + 0.5) * TILE + (seat?.y ?? 0) };
@@ -56,6 +60,9 @@ export class Npc extends Character implements Reactor {
     if (routine) {
       this.routine = new Routine(routine);
       const actions = new Set(routine.map(({ action }) => action));
+      for (const { item } of routine) {
+        if (item) this.itemSheets.set(item, requireTexture(scene, npcItemTextureKey(map, id, item)));
+      }
       if (actions.has("sit")) this.seatedSheet = requireTexture(scene, npcSeatedTextureKey(map, id));
       if (actions.has("wax")) {
         this.kneelingSheet = requireTexture(scene, npcKneelingTextureKey(map, id));
@@ -98,6 +105,14 @@ export class Npc extends Character implements Reactor {
   /** Out in the map rather than behind a door. */
   get present(): boolean {
     return !this.routine?.hidden;
+  }
+
+  blocksPlayer(player: Point, reduced: boolean): boolean {
+    if (!this.present) return false;
+    // Let the player finish passing a frozen worker if motion resumes while they overlap.
+    this.yielding = Boolean(reduced && this.routine?.hasJobs && this.walking)
+      || (this.yielding && charactersOverlap(player, this.sprite));
+    return !this.yielding;
   }
 
   /** Standing around rather than walking or seated. */
@@ -228,16 +243,24 @@ export class Npc extends Character implements Reactor {
     isFree: ({ x, y }, seated) => seated
       ? !this.obstacles.some((point) => Math.abs(point.x - x) < TILE / 2 && Math.abs(point.y - y) < TILE / 2)
       : canStandAt(this.blocked, this.obstacles, x, y),
-    sit: ({ x, y }, facing) => {
+    sit: ({ x, y }, facing, watch) => {
       this.facing = facing;
-      if (this.seatedSheet) this.useSheet(this.seatedSheet);
-      this.drop = SEATED_DROP;
       this.place(x, y);
-      // Seat feet share the furniture's depth; sit in front of the backrest.
-      this.sprite.setDepth(y + 1);
+      if (watch) {
+        // Only the part of the guard inside the raised cabin window is visible.
+        this.setShadowVisible(false);
+        this.sprite.setOrigin(0.5, (CHAR_H - 1) / CHAR_H).setCrop(0, 0, CHAR_W, 13).setDepth(y + TILE / 2 + 1);
+        this.stand();
+      } else {
+        if (this.seatedSheet) this.useSheet(this.seatedSheet);
+        this.drop = SEATED_DROP;
+        this.sprite.setDepth(y + 1);
+      }
     },
     rise: ({ x, y }) => {
       this.useSheet(this.standingSheet);
+      this.sprite.setCrop().setOrigin(0.5, 1);
+      this.setShadowVisible(true);
       this.drop = 0;
       this.board?.setVisible(false);
       this.place(x, y);
@@ -256,7 +279,15 @@ export class Npc extends Character implements Reactor {
     work: () => {
       if (this.routine?.kneels) this.animate(WAX_ANIMATION_RATE);
       else if (this.routine?.seated && this.definition.look.guitar) this.animate(STRUM_ANIMATION_RATE);
+      else if (this.item) this.animate(0.5);
     },
+    equip: (item) => {
+      if (item === this.item) return;
+      this.item = item;
+      this.useSheet((item && this.itemSheets.get(item)) || this.standingSheet);
+    },
+    guestHasLeft: (id) => this.jobs?.guestHasLeft(id) ?? true,
+    flipSign: (sign) => this.jobs?.flipSign(sign),
     wade: (mode) => {
       this.useSheet(mode === "land" || !this.waterSheets ? this.standingSheet : this.waterSheets[mode]);
       this.setShadowVisible(mode === "land");

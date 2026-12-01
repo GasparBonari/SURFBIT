@@ -2,9 +2,13 @@ import type Phaser from "phaser";
 import { PROPS, type PropSpec } from "../art/props";
 import { TILE } from "../art/tiles";
 import { getFootprint } from "../maps/build";
-import type { MapDef } from "../maps/types";
+import type { MapDef, RoutineStop } from "../maps/types";
 import { buildingLightTextureKey, buildingTextureKey, propTextureKey, requireTexture } from "../textures";
 import type { WorldLight } from "./daylight";
+
+function placardKey({ x, y }: { x: number; y: number }) {
+  return `${x},${y}`;
+}
 
 export interface AnimatedProp {
   sprite: Phaser.GameObjects.Sprite;
@@ -16,6 +20,7 @@ export interface AnimatedProp {
 export function spawnObjects(scene: Phaser.Scene, { key: map, kind, objects }: MapDef) {
   const animated: AnimatedProp[] = [];
   const lights: WorldLight[] = [];
+  const placards = new Map<string, Phaser.GameObjects.Sprite>();
   for (const object of objects) {
     if (object.type === "npc") continue;
 
@@ -36,6 +41,7 @@ export function spawnObjects(scene: Phaser.Scene, { key: map, kind, objects }: M
       const depth = prop.flat ? 1 : prop.wall ? 2 : bottom;
       const key = requireTexture(scene, propTextureKey(object.prop, object.tint));
       const sprite = scene.add.sprite(x, bottom, key, 0).setOrigin(0.5, 1).setDepth(depth);
+      if (object.prop === "doorPlacard") placards.set(placardKey(object), sprite);
       for (const source of prop.lightSources ?? []) {
         lights.push({ x: x - prop.w / 2 + source.x, y: bottom - prop.h + source.y, kind: source.kind });
       }
@@ -44,5 +50,8 @@ export function spawnObjects(scene: Phaser.Scene, { key: map, kind, objects }: M
       }
     }
   }
-  return { animated, lights };
+  const flipSign = (sign: NonNullable<RoutineStop["sign"]>) => {
+    placards.get(placardKey(sign))?.setFrame(sign.closed ? 1 : 0);
+  };
+  return { animated, lights, flipSign };
 }

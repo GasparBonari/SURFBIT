@@ -49,8 +49,13 @@ const def: MapDef = {
     },
     { type: "prop", prop: "cafeTable", x: 9, y: 6 },
     {
-      type: "npc", id: "sana", x: 8, y: 6, behavior: "wander", facing: "right", name: "Sana",
-      look: { skin: P.skin3, hair: P.ink, hairStyle: "curly", shirt: P.teal, shorts: P.cream },
+      type: "npc", id: "sana", x: 6, y: 5, behavior: "routine", name: "Sana",
+      routine: [
+        { x: 6, y: 5, action: "stand", facing: "left", seconds: 8 },
+        { x: 8, y: 6, action: "stand", facing: "right", item: "tray", seconds: 5, times: CLUB_HOURS },
+        { x: 8, y: 6, action: "work", facing: "right", item: "cloth", afterLeaves: "finn", seconds: 7, times: ["night"] },
+      ],
+      look: { skin: P.skin3, hair: P.ink, hairStyle: "curly", shirt: P.teal, shorts: P.cream, apron: P.woodDark },
     },
     {
       type: "npc", id: "finn", x: 11, y: 6, behavior: "routine", name: "Finn",

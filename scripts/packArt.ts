@@ -13,7 +13,7 @@ import { drawFootprint, drawGull } from "../src/game/art/townProps";
 import { MAPS } from "../src/game/maps/index";
 import type { MapDef } from "../src/game/maps/types";
 import {
-  buildingLightTextureKey, buildingTextureKey, npcBoardTextureKey, npcKneelingTextureKey, npcSeatedTextureKey,
+  buildingLightTextureKey, buildingTextureKey, npcBoardTextureKey, npcItemTextureKey, npcKneelingTextureKey, npcSeatedTextureKey,
   npcTextureKey, npcWaterTextureKey, propTextureKey, type ArtFrame,
 } from "../src/game/textures";
 
@@ -66,6 +66,12 @@ function drawMapSprites({ key: map, kind, objects }: MapDef, sprites: Map<string
       const canvas = buildCharacterSheet(look, object.seat ? "seated" : "stand");
       sprites.set(npcTextureKey(map, id), { canvas, sheet: characterSheet });
       const actions = new Set(object.routine?.map(({ action }) => action));
+      const items = new Set(object.routine?.map(({ item }) => item));
+      for (const item of items) {
+        if (item) sprites.set(npcItemTextureKey(map, id, item), {
+          canvas: buildCharacterSheet(look, "stand", item), sheet: characterSheet,
+        });
+      }
       if (actions.has("sit")) {
         sprites.set(npcSeatedTextureKey(map, id), { canvas: buildCharacterSheet(look, "seated"), sheet: characterSheet });
       }

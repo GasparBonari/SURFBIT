@@ -228,6 +228,7 @@ describe("validateMap", () => {
 
       it.each([
         { routine: [out, { ...home, x: 1, y: 2 }], error: "stop 2 needs a doorway to leave through" },
+        { routine: [out, { ...home, action: "work" as const, item: "broom" as const, facing: "down" as const }], error: "must keep doors, displays and signs clear" },
         { routine: [out, { ...home, times: ["day" as const] }], error: "needs a stop for night" },
         { routine: [look, { ...home, times: [] }], error: "stop 2 needs at least one time of day" },
       ])("rejects $error", ({ routine, error }) => {

@@ -76,7 +76,7 @@ const def: MapDef = {
         { x: 7, y: 5, action: "browse", facing: "up", seconds: 8, emote: "heart", times: OPEN_HOURS },
         { x: 15, y: 12, action: "browse", facing: "up", seconds: 6, times: OPEN_HOURS },
         { x: 4, y: 9, action: "browse", facing: "up", seconds: 7, times: OPEN_HOURS },
-        { ...SHOP_DOOR, action: "leave", seconds: 30, times: ["night", "dawn"] },
+        { ...SHOP_DOOR, action: "leave", item: "bag", seconds: 30, times: ["night", "dawn"] },
       ],
       look: { skin: P.skin4, hair: P.ink, hairStyle: "short", shirt: P.sky, shorts: P.tealDark },
     },

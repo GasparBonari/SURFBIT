@@ -10,6 +10,10 @@ export interface Point {
 const HITBOX_HALF_WIDTH = 5;
 const HITBOX_HEIGHT = 6;
 
+export function charactersOverlap(a: Point, b: Point): boolean {
+  return Math.abs(a.x - b.x) < HITBOX_HALF_WIDTH * 2 && Math.abs(a.y - b.y) < HITBOX_HEIGHT;
+}
+
 export function canStandAt(blocked: BlockedGrid, obstacles: readonly Point[], x: number, y: number): boolean {
   // The 10 × 6 box ends at the feet. Touching a tile edge is allowed.
   const left = Math.floor((x - HITBOX_HALF_WIDTH) / TILE);
@@ -19,8 +23,7 @@ export function canStandAt(blocked: BlockedGrid, obstacles: readonly Point[], x:
 
   return blocked[top]?.[left] === false && blocked[top]?.[right] === false
     && blocked[bottom]?.[left] === false && blocked[bottom]?.[right] === false
-    && !obstacles.some((point) => Math.abs(point.x - x) < HITBOX_HALF_WIDTH * 2
-      && Math.abs(point.y - y) < HITBOX_HEIGHT);
+    && !obstacles.some((point) => charactersOverlap(point, { x, y }));
 }
 
 export function moveWithCollision(

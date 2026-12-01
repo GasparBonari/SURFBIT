@@ -5,6 +5,7 @@ import type { MapDef, TimeOfDay } from "./types";
 const jute = { color: P.sandDark, accent: P.sandLight };
 /** Shoppers come in during the day and head out through the mat at night. */
 const OPEN_HOURS: TimeOfDay[] = ["day", "dusk"];
+const STOCK_HOURS: TimeOfDay[] = ["dawn", "day"];
 const SHOP_DOOR = { x: 9, y: 13 };
 
 const def: MapDef = {
@@ -48,6 +49,14 @@ const def: MapDef = {
       type: "npc", id: "shopkeeper", x: 9, y: 4, look: WEAR_SHOPKEEPER_LOOK, behavior: "idle", name: "Mika",
       lines: ["Welcome to Wear! The tees are on your left, and the swimwear’s by the fitting rooms.", "It gets breezy on the deck at dusk. I always take a hoodie."],
     },
+    {
+      type: "npc", id: "lina", x: 7, y: 5, behavior: "routine", name: "Lina",
+      routine: [
+        { x: 7, y: 11, action: "work", item: "stock", facing: "left", seconds: 7, times: STOCK_HOURS },
+        { x: 7, y: 5, action: "stand", facing: "down", seconds: 14 },
+      ],
+      look: { skin: P.skin4, hair: P.ink, hairStyle: "ponytail", shirt: P.coral, shorts: P.navy, apron: P.signTealDark },
+    },
     { type: "prop", prop: "plant", x: 11, y: 5 },
     { type: "prop", prop: "wallMirror", x: 13, y: 3 },
     { type: "prop", prop: "fittingRoom", x: 14, y: 4 },
@@ -77,7 +86,7 @@ const def: MapDef = {
         { x: 13, y: 4, action: "stand", facing: "up", seconds: 4, emote: "note", times: OPEN_HOURS },
         { x: 13, y: 12, action: "browse", facing: "up", seconds: 7, times: OPEN_HOURS },
         { x: 4, y: 12, action: "browse", facing: "up", seconds: 7, times: OPEN_HOURS },
-        { ...SHOP_DOOR, action: "leave", seconds: 30, times: ["night", "dawn"] },
+        { ...SHOP_DOOR, action: "leave", item: "bag", seconds: 30, times: ["night", "dawn"] },
       ],
       look: { skin: P.skin1, hair: P.woodDark, hairStyle: "short", shirt: P.coral, shorts: P.tealDark },
     },

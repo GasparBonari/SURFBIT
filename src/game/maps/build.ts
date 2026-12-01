@@ -1,4 +1,5 @@
 import { rng } from "../art/canvas";
+import { CARRY_ITEMS, WORK_ITEMS, type Dir } from "../art/characters";
 import { PROPS, type PropSpec } from "../art/props";
 import { shoreline } from "../art/shore";
 import { LEGEND, planterTile, T, TILE } from "../art/tiles";
@@ -32,6 +33,9 @@ function containsTile(footprint: Footprint, x: number, y: number): boolean {
 
 const WALL_TRIM: Partial<Record<string, number>> = { M: T.wallWoodTrim, G: T.wallSageTrim, W: T.wallCreamTrim };
 const FLOORS = new Set(["_", "o", "d", "D"]);
+const FORWARD: Record<Dir, readonly [number, number]> = {
+  up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
+};
 
 export function buildGround(def: MapDef): number[][] {
   // A coast the shore overlay can draw brings its own wet sand, so the sand tiles stay dry.
@@ -195,6 +199,8 @@ export function validateMap(def: MapDef): void {
     const { x, y, w, h } = getFootprint(object);
     for (let row = y; row < y + h; row++) for (let col = x; col < x + w; col++) doorways.add(`${col},${row}`);
   }
+  const routines = new Map(def.objects.flatMap((object) =>
+    object.type === "npc" && object.routine ? [[object.id, object.routine] as const] : []));
   for (const object of def.objects) {
     if (object.type !== "npc" || !object.routine) continue;
     const { id, routine } = object;
@@ -204,12 +210,44 @@ export function validateMap(def: MapDef): void {
     const otherHomes = new Set([...npcHomes].filter((home) => home !== `${object.x},${object.y}`));
     for (const [index, stop] of routine.entries()) {
       const label = `${map} NPC "${id}" stop ${index + 1}`;
-      const { x, y, action, facing, seat } = stop;
+      const { x, y, action, facing, seat, item, sign, afterLeaves } = stop;
       if (!containsTile(bounds, x, y)) throw new Error(`${label} is out of bounds at (${x}, ${y})`);
       if (!(stop.seconds > 0)) throw new Error(`${label} needs a positive duration`);
       if (stop.times?.length === 0) throw new Error(`${label} needs at least one time of day`);
       if (!facing && action !== "look-around" && action !== "leave") throw new Error(`${label} needs a facing`);
       if (action === "leave" && !doorways.has(`${x},${y}`)) throw new Error(`${label} needs a doorway to leave through`);
+      if (action === "work") {
+        if (!WORK_ITEMS.some((tool) => tool === item)) throw new Error(`${label} needs a work item`);
+      } else if (item && (!(action === "stand" || action === "leave") || !CARRY_ITEMS.some((carry) => carry === item))) {
+        throw new Error(`${label} can only take a carry item to a stand or leave stop`);
+      }
+      if (item && action !== "leave" && (doorways.has(`${x},${y}`) || def.objects.some((target) =>
+        (target.type === "display" || target.type === "prop" && target.interact)
+        && containsTile(getFootprint(target), x, y)))) {
+        throw new Error(`${label} must keep doors, displays and signs clear`);
+      }
+      if (item === "placard" ? !sign : Boolean(sign)) throw new Error(`${label} needs a sign target exactly when turning a placard`);
+      if (sign && facing) {
+        const [dx, dy] = FORWARD[facing];
+        if (sign.x !== x + dx || sign.y !== y + dy || !def.objects.some((target) =>
+          target.type === "prop" && target.prop === "doorPlacard" && target.x === sign.x && target.y === sign.y)) {
+          throw new Error(`${label} must face an adjacent door placard`);
+        }
+      }
+      if (facing && (item === "stock" || item === "cloth")) {
+        const [dx, dy] = FORWARD[facing];
+        const hasTarget = def.objects.some((target) => (
+          item === "stock" ? target.type === "display"
+            : target.type === "prop" && (target.prop === "cafeTable" || target.prop === "coffeeTable")
+        ) && containsTile(getFootprint(target), x + dx, y + dy));
+        if (!hasTarget) throw new Error(`${label} must face an adjacent ${item === "stock" ? "display" : "table"}`);
+      }
+      if (afterLeaves) {
+        const guest = afterLeaves === id ? undefined : routines.get(afterLeaves);
+        const canWait = guest && (stop.times ?? TIMES_OF_DAY).every((time) =>
+          guest.filter(({ times }) => runsAt(times, time)).every(({ action }) => action === "leave"));
+        if (action !== "work" || !canWait) throw new Error(`${label} must wait for a guest scheduled to leave`);
+      }
       if (action === "wax" && facing) {
         // The board lies beside the knees, where the waxer faces.
         const board = { x: x + (facing === "left" ? -1 : facing === "right" ? 1 : 0), y: y + (facing === "down" ? 1 : 0) };
@@ -232,9 +270,13 @@ export function validateMap(def: MapDef): void {
           throw new Error(`${label} needs its lineup and ride on the break line, riding down the coast`);
         }
       }
-      if (action === "sit") {
+      if (action === "sit" || action === "watch") {
         if (!seat || !seatFits(x, y, seat) || otherHomes.has(`${x},${y}`)) {
           throw new Error(`${label} needs a free seat on solid furniture`);
+        }
+        if (action === "watch" && !def.objects.some((tower) =>
+          tower.type === "prop" && tower.prop === "tower" && tower.x === x && tower.y === y)) {
+          throw new Error(`${label} must watch from the tower`);
         }
       } else if (seat || blocked[y][x] || spawnTiles.has(`${x},${y}`) || otherHomes.has(`${x},${y}`)) {
         throw new Error(`${label} is blocked at (${x}, ${y})`);
@@ -246,8 +288,6 @@ export function validateMap(def: MapDef): void {
     }
   }
 
-  const routines = new Map(def.objects.flatMap((object) =>
-    object.type === "npc" && object.routine ? [[object.id, object.routine] as const] : []));
   const conversationSpeakers = new Set<string>();
   for (const { times = TIMES_OF_DAY, turns: conversation } of def.conversations ?? []) {
     if (times.length === 0) throw new Error(`${map} conversations need at least one time of day`);

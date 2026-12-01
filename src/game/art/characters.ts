@@ -16,6 +16,9 @@ type DrawDir = Exclude<Dir, "left">;
 export type Posture = "stand" | "seated" | "kneel";
 /** Out on the water: lying on the board to paddle (sitting on it between strokes), or standing up to ride. */
 export type WaterPose = "paddle" | "ride";
+export const WORK_ITEMS = ["broom", "stock", "placard", "cloth"] as const;
+export const CARRY_ITEMS = ["tray", "bag", "skateboard"] as const;
+export type CharacterItem = (typeof WORK_ITEMS)[number] | (typeof CARRY_ITEMS)[number];
 
 interface Hat {
   style: "cap" | "backwardCap" | "straw" | "bucket";
@@ -446,7 +449,63 @@ function drawHead(ctx: Ctx, look: Look, dir: DrawDir, bob: number) {
   if (look.hat) drawHat(ctx, look.hat, dir, y - 2);
 }
 
-function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose: Pose, posture: Posture, column: number) {
+function drawItem(ctx: Ctx, item: CharacterItem, dir: DrawDir, column: number) {
+  const reach = [0, 1, -1][column];
+  const side = dir === "right";
+  switch (item) {
+    case "broom":
+      limb(ctx, [12, 14 + reach], [11 + reach * 2, 28], P.woodDark);
+      rect(ctx, 9 + reach * 2, 27, 5, 3, P.thatch);
+      rect(ctx, 9 + reach * 2, 29, 5, 1, P.thatchDark);
+      break;
+    case "stock": {
+      const y = 19 - Math.abs(reach) * 3;
+      rect(ctx, side ? 10 : 5, y, 5, 3, P.productTeal);
+      rect(ctx, side ? 10 : 5, y + 3, 5, 1, P.tealDark);
+      rect(ctx, side ? 11 : 6, y, 3, 1, P.cream);
+      break;
+    }
+    case "placard":
+      rect(ctx, side ? 11 : 5, 15 + reach, side ? 4 : 7, 4, P.woodLight);
+      rect(ctx, side ? 12 : 6, 16 + reach, side ? 2 : 5, 2, column === 2 ? P.coralDark : P.signTeal);
+      break;
+    case "cloth":
+      rect(ctx, (side ? 11 : 5) + reach, 18, 3, 2, P.sky);
+      rect(ctx, (side ? 11 : 5) + reach, 20, 3, 1, P.cream);
+      break;
+    case "tray": {
+      const x = side ? 8 : 4;
+      ellipse(ctx, x + 3, 21, 4, 2, P.woodDark);
+      rect(ctx, x + 1, 17, 3, 4, P.cream);
+      rect(ctx, x + 1, 17, 3, 1, P.woodDeep);
+      px(ctx, x + 4, 18, P.cream);
+      px(ctx, x + 6, 20, P.thatch);
+      break;
+    }
+    case "bag": {
+      const x = side ? 10 : 9;
+      const y = 22 + reach;
+      rect(ctx, x + 1, y - 2, 3, 2, P.woodDark);
+      rect(ctx, x, y, 5, 6, P.parchment);
+      rect(ctx, x + 4, y, 1, 6, P.thatchDark);
+      px(ctx, x + 2, y + 2, P.signTeal);
+      break;
+    }
+    case "skateboard": {
+      const x = side ? 2 : 4;
+      const width = side ? 12 : 8;
+      rect(ctx, x, 28, width, 2, P.coralDark);
+      rect(ctx, x + 1, 28, width - 2, 1, P.cream);
+      px(ctx, x + 2, 30, P.ironDark);
+      px(ctx, x + width - 3, 30, P.ironDark);
+      break;
+    }
+  }
+}
+
+function drawFrame(
+  ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose: Pose, posture: Posture, column: number, item?: CharacterItem,
+) {
   const facing = dir === "left" ? "right" : dir;
   const bob = pose === "stand" ? 0 : 1;
 
@@ -466,15 +525,20 @@ function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose:
     ctx.translate(0, KNEEL_DROP);
     drawKneelingLegs(ctx, look, facing);
   } else {
+    ctx.save();
+    if (item === "skateboard") ctx.translate(0, -3);
     drawLegs(ctx, look, facing === "right", pose);
+    ctx.restore();
   }
   const played = posture === "seated" ? look.guitar : undefined;
+  const working = item && WORK_ITEMS.some((tool) => tool === item);
   if (look.guitar && !played) drawSlungGuitar(ctx, look.guitar, facing, bob, false);
   if (facing === "up") drawCarriedBoard(ctx, figure, facing, bob);
-  drawTorso(ctx, figure, facing, pose, bob, posture === "kneel" ? [0, 1, -1][column] : undefined);
+  drawTorso(ctx, figure, facing, pose, bob, posture === "kneel" || working || item === "tray" ? [0, 1, -1][column] : undefined);
   if (look.guitar && !played) drawSlungGuitar(ctx, look.guitar, facing, bob, true);
   if (played) drawPlayedGuitar(ctx, look, played, facing, column);
   if (facing !== "up") drawCarriedBoard(ctx, figure, facing, bob);
+  if (item) drawItem(ctx, item, facing, column);
   drawHead(ctx, figure, facing, bob);
   ctx.restore();
 }
@@ -483,13 +547,14 @@ function drawFrame(ctx: Ctx, ox: number, oy: number, look: Look, dir: Dir, pose:
  * Columns are stand, stepA and stepB. Rows follow DIRS. Seated and kneeling
  * sheets hold still, except for the hands: strumming a guitar or waxing a board.
  */
-export function buildCharacterSheet(look: Look, posture: Posture = "stand"): HTMLCanvasElement {
+export function buildCharacterSheet(look: Look, posture: Posture = "stand", item?: CharacterItem): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(CHAR_W * POSES.length, CHAR_H * DIRS.length);
+  const planted = posture !== "stand" || WORK_ITEMS.some((tool) => tool === item);
   DIRS.forEach((dir, row) => {
     POSES.forEach((pose, col) => {
       const ox = col * CHAR_W;
       const oy = row * CHAR_H;
-      drawFrame(ctx, ox, oy, look, dir, posture === "stand" ? pose : "stand", posture, col);
+      drawFrame(ctx, ox, oy, look, dir, planted ? "stand" : pose, posture, col, item);
       autoOutline(ctx, ox, oy, CHAR_W, CHAR_H, P.outline);
     });
   });

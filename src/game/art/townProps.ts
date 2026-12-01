@@ -321,12 +321,11 @@ export const TOWN_PROPS = {
         rect(c, x + dx, 34, 1, 20, P.woodLight);
       }
       box(c, x + 2, 14, 29, 22, P.wood, P.woodDeep);
-      rect(c, x + 5, 17, 17, 9, P.navyDark);
-      rect(c, x + 6, 19, 15, 4, P.signTeal);
-      rect(c, x + 12, 17, 2, 9, P.woodLight);
+      rect(c, x + 5, 17, 17, 13, P.navyDark);
+      rect(c, x + 6, 19, 15, 4, P.signTealDark);
       rect(c, x + 25, 17, 5, 8, P.signTealDark);
       rect(c, x + 22, 16, 2, 19, P.woodDark);
-      rect(c, x + 3, 27, 27, 1, P.woodLight);
+      rect(c, x + 3, 30, 27, 1, P.woodLight);
       rect(c, x + 3, 31, 27, 1, P.woodDark);
       ellipse(c, x + 18, 30, 5, 5, P.cream);
       ellipse(c, x + 18, 30, 2, 2, P.woodDark);
@@ -342,6 +341,15 @@ export const TOWN_PROPS = {
       }
       rect(c, x + 1, 16, 32, 2, P.woodDark);
       rect(c, x + 1, 16, 31, 1, P.woodLight);
+    },
+  },
+  doorPlacard: {
+    w: 20, h: 22, foot: { w: 1, h: 1 }, frames: 2, outline: false,
+    draw: (c, x, frame) => {
+      px(c, x + 9, 1, P.woodLight);
+      rect(c, x + 8, 2, 3, 2, P.woodDark);
+      box(c, x, 4, 17, 9, frame ? P.coralDark : P.signTealDark, P.woodDeep);
+      drawText(c, frame ? "SHUT" : "OPEN", x + 1, 6, P.cream);
     },
   },
   beachFlag: {
