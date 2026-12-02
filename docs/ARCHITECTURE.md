@@ -132,6 +132,7 @@ src/
     ├── StoreHydrator.tsx      ✅ restores cart and settings after the first client render
     ├── CartDrawer.tsx         ✅ shared cart button, line editing, subtotal, and checkout link (with CSS module)
     ├── Hud.tsx                ✅ world location, cart count, directory, settings, mute, and fullscreen (with CSS module)
+    ├── WorldLoadingScreen.tsx ✅ initial beach postcard, loading status, and boot recovery (with CSS module)
     ├── StoreDirectory.tsx     ✅ town shops, travel shortcuts, and storefront links (with CSS module)
     ├── SiteHeader.tsx         ✅ storefront navigation (with CSS module)
     └── SettingsPanel.tsx      ✅ audio, reduced-motion, player appearance and town lighting controls (with CSS module)
@@ -140,6 +141,9 @@ src/
 ✅ `vitest.config.mts` at the repo root configures the Node test environment.
 
 ✅ `public/brand/` contains the vector wave mark (also the favicon) and wordmark.
+
+✅ `public/assets/loading/sunset.png` is the palette-indexed Beach Town loading
+illustration. It loads independently of Phaser and the world atlases.
 
 ✅ `public/assets/world/` contains the tileset and one packed atlas per map. The
 exporter in `scripts/` reads the generators and map definitions. Run
@@ -172,11 +176,13 @@ Vitest coverage in `scripts/`.
    editing map definitions, not by changing systems.
 
 The home page uses `app/World.tsx` as its client entry. Its `WorldClient`
-component leaves a frame for the page shell to paint before importing Phaser
-and the game configuration inside an effect. The configuration passes the
-loaded Phaser runtime to the scene factories. BootScene loads the shared
-tileset and town atlas. Each shop's map and atlas load on its first visit,
-and the game keeps the registered sheets for return visits.
+component renders the loading screen in the initial HTML and leaves a frame
+for it to paint before importing Phaser and the game configuration inside an
+effect. BootScene loads the shared tileset and town atlas. After the first
+`worldReady` and Phaser render, the canvas and HUD become interactive. The
+loading screen stays dismissed during shop travel and surf sessions. Each
+shop's map and atlas load on its first visit, and the game keeps the registered
+sheets for return visits.
 
 ## Data flow: buying a board
 

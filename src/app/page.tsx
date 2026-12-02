@@ -30,8 +30,9 @@ export default async function Home() {
         Use the arrow keys or WASD to walk. Press E, Space, or Enter to interact when prompted.
         Press Tab to reach the game controls.
       </p>
-      <WorldClient className={styles.world} />
-      <Hud />
+      <WorldClient className={styles.world}>
+        <Hud />
+      </WorldClient>
       <StoreDirectory />
       <SettingsPanel />
       <div className={styles.worldControls}>

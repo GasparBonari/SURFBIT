@@ -213,6 +213,11 @@ be built.
     tiles into a validated TypeScript `MapDef` module with terrain, objects and spawns.
 - [x] **6.3 Performance** — texture atlases, preload only the town, measure LCP/INP, keep initial JS for `/` < 400 KB gz (Phaser chunk loaded after first paint).
 - [x] **6.4 Analytics & error tracking** — page views, product inspects, add-to-cart, checkout starts.
+- [x] **6.5 Beach Town loading screen**
+  - Do: show a pixel-art sunset postcard while the town starts.
+  - Accept: the postcard appears before Phaser on desktop and mobile, disappears
+    after the first town frame, and stays gone during travel. Reduced motion
+    keeps the indicator still. Failed loads offer retry and access to the shop.
 
 ## Phase B — Open the remaining shops
 
@@ -458,3 +463,5 @@ traditional shop", so record this as a decision.
 - 2026-12-01 — Step 7.10 complete. Added map-authored jobs for sweeping and turning the Boards placard, restocking Wear, serving and cleaning at the Beach Club, and watching from the lifeguard tower. Shoppers carry bags and a skater crosses the main street. Verified reduced motion, door access, product inspection and sign reads in Chromium, and compared the town, Boards and Wear with their references.
 - 2026-12-01 — Step 7.9 follow-up. Redrew Kai's waxing board with a longer outline, a tapered nose and a squash tail, then checked it under Kai's hands in Chromium.
 - 2026-12-01 — Step 2.4 follow-up. Removed the canvas border when NPC or sign dialog returns focus to the game. Tab navigation still shows the focus ring.
+- 2026-12-01 — Step 6.5 complete. Added a pixel-art sunset postcard for the first town load. Verified desktop and mobile startup, reduced motion, shop travel, and recovery from a failed asset load in Chromium.
+- 2026-12-01 — Step 6.5 follow-up. Refined the sunset postcard with distinct longboard and fish silhouettes, a timber board rack, and more detailed surf and foliage.

@@ -304,6 +304,7 @@ Use the [SVG wordmark](SCENES.md#6-brand-mark) in the HUD and storefront header.
 |---|---|
 | Button | `.sb-btn` — Coral fill, Outline text, 3px outline, 2px hard shadow, press = translate(2px,2px) + no shadow. Secondary = `.sb-btn--secondary` |
 | Panel | `.sb-panel` — white, 3px outline, 6px radius, 4px hard shadow |
+| Town loading screen | Cream-framed pixel-art sunset postcard on navy, with the SURFBIT wordmark and a stepped teal loading indicator. Scale the illustration in whole pixels. |
 | Joystick | Navy base with a cream thumb at bottom left on coarse pointers |
 | Prompt pill | Bottom-center with the **E** keycap on desktop. Bottom-right with a tappable **A** on coarse pointers. |
 | Dialog box | Bottom of screen, name tag in pixel font, text in Inter, ▼ indicator to advance |

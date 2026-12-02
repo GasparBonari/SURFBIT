@@ -5,7 +5,7 @@
 
 .shopLink {
   position: absolute;
-  z-index: calc(var(--sb-z-hud) + 1);
+  z-index: calc(var(--sb-z-overlay) + 1);
   inset: auto auto max(var(--sb-space-5), env(safe-area-inset-bottom))
     max(var(--sb-space-4), env(safe-area-inset-left));
   min-height: 44px;
@@ -55,22 +55,14 @@
   pointer-events: none;
 }
 
-.world [role="alert"] {
-  position: absolute;
-  inset: var(--sb-space-4);
-  width: fit-content;
-  height: fit-content;
-  margin: auto;
-  padding: var(--sb-space-5);
-  text-align: center;
-}
-
 .fallback {
   position: absolute;
+  z-index: var(--sb-z-overlay);
   inset: 0;
   display: grid;
   place-items: center;
   padding: var(--sb-space-4);
+  background: var(--sb-navy-dark);
 }
 
 .notice {

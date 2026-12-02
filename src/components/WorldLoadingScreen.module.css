@@ -1,0 +1,134 @@
+.screen {
+  position: absolute;
+  z-index: var(--sb-z-overlay);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: var(--sb-space-3);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 7px, color-mix(in srgb, var(--sb-ink) 18%, transparent) 7px 8px),
+    radial-gradient(ellipse at 50% 30%, var(--sb-navy), var(--sb-navy-dark) 58%, var(--sb-outline));
+  color: var(--sb-cream);
+  text-align: center;
+}
+
+.postcard {
+  --art-zoom: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--sb-space-4);
+  max-width: 100%;
+}
+
+.logo {
+  box-shadow: var(--sb-shadow);
+}
+
+.logo img {
+  display: block;
+}
+
+.frame {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: calc(288px * var(--art-zoom) + 8px);
+  overflow: hidden;
+  border: 4px solid var(--sb-cream);
+  background: var(--sb-navy);
+  box-shadow: 0 0 0 2px var(--sb-outline), 6px 6px 0 var(--sb-outline);
+}
+
+.art {
+  display: block;
+  width: calc(288px * var(--art-zoom));
+  height: calc(128px * var(--art-zoom));
+}
+
+.loading,
+.failure {
+  display: grid;
+  justify-items: center;
+  gap: var(--sb-space-3);
+}
+
+.loading p,
+.failure p {
+  margin: 0;
+}
+
+.loading p {
+  font-size: 10px;
+}
+
+.track {
+  width: 160px;
+  height: 12px;
+  overflow: hidden;
+  border: 2px solid var(--sb-outline);
+  background: var(--sb-sign-teal-dark);
+  box-shadow: 0 0 0 1px var(--sb-sky);
+}
+
+.wave {
+  width: 60px;
+  height: 100%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10px, var(--sb-sign-teal-dark) 10px 12px),
+    linear-gradient(90deg, var(--sb-teal) 0 24px, var(--sb-sky) 24px 48px, var(--sb-foam) 48px);
+  animation: drift 1.15s steps(8) infinite alternate;
+}
+
+@keyframes drift {
+  to { transform: translateX(96px); }
+}
+
+.screen[data-reduced-motion="true"] .wave {
+  animation: none;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--sb-space-2);
+}
+
+.actions > * {
+  min-height: 44px;
+}
+
+@media (min-width: 640px) and (min-height: 430px) {
+  .postcard {
+    --art-zoom: 2;
+    gap: var(--sb-space-5);
+  }
+
+  .loading p {
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 960px) and (min-height: 650px) {
+  .postcard {
+    --art-zoom: 3;
+  }
+
+  .logo img {
+    width: 144px;
+    height: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen:not([data-reduced-motion="false"]) .wave {
+    animation: none;
+  }
+}
+
+@media (scripting: none) {
+  .screen {
+    display: none;
+  }
+}
